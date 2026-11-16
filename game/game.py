@@ -521,20 +521,26 @@ class End:
             f_x, f_y = self.font.size("Victory")
             self.surface.blit(
                 self.font.render("Victory", False, "green"),
-                (w_x / 2 - f_x, w_y / 2 - f_y),
+                (w_x / 2 - f_x / 2, w_y / 2 - f_y),
             )
         else:
             f_x, f_y = self.font.size("GAME OVER")
             self.surface.blit(
                 self.font.render("GAME OVER", False, "red"),
-                (w_x / 2 - f_x, w_y / 2 - f_y),
+                (w_x / 2 - f_x / 2, w_y / 2 - f_y),
             )
-        f_x, f_y = self.font.size("Name : ")
+        f_x, f_y = self.font.size(f"{str(self.score)}")
+        self.surface.blit(
+            self.font.render(f"{str(self.score)}", False, "white"),
+            (w_x / 2 - f_x / 2, w_y / 3 + f_y),
+        )
+        f_x, f_y = self.font.size("Name ")
         self.surface.blit(
             self.font.render("Name :", False, "white"),
             (w_x / 2 - f_x, w_y / 2 + f_y),
         )
+        f_x, f_y = self.font.size(" ")
         self.surface.blit(
             self.font.render(self.name, False, "white"),
-            (w_x / 2, w_y / 2 + f_y),
+            (w_x / 2 + f_x, w_y / 2 + f_y),
         )
