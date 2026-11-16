@@ -67,7 +67,7 @@ class Info(BaseModel):
     points_per_super_pacgum: int = Field(ge=5, le=5000, default=50)
     points_per_ghost: int = Field(ge=1, le=10000, default=200)
     seed: int = Field(default=42)
-    level_max_time: int = Field(ge=1, le=10, default=90)
+    level_max_time: int = Field(ge=1, le=360, default=90)
 
     @field_validator("*", mode="wrap")
     @classmethod
