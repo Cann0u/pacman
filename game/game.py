@@ -11,6 +11,7 @@ from .algo import Algo
 from render.menu import Menu, Button
 from render.sprites import Sprites
 from typing import Any
+from pathlib import Path
 
 
 class Game:
@@ -50,6 +51,7 @@ class Game:
     def resume(self) -> None:
         self.pause = False
         paused_for = pygame.time.get_ticks() - self.pause_start
+        self.start_time += paused_for
         for ent in self.entity:
             if isinstance(ent, Pacman) and ent.death_start is not None:
                 ent.death_start += paused_for
@@ -272,6 +274,7 @@ class Game:
                 entry_coord=(0, 0),
                 exit_coord=(1, 0),
                 output_file="output.txt",
+                perfect=False,
                 seed=seed,
             )
         )
@@ -460,7 +463,9 @@ class End:
         self.player = state.player
         self.hi_score = state.info.highscore_filename
         try:
-            with open(self.hi_score) as file:
+            path = Path(self.hi_score)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.hi_score, "r") as file:
                 self.d_score = json.load(file)
             if self.d_score != {}:
                 self.d_score = dict(
