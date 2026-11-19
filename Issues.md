@@ -11,7 +11,7 @@ the pacman project from 42 cursus
 Config
 
 Les valeurs invalides sont remplacées sans aucun message.
-Une seule erreur jette toute la config, et le message est du pydantic brut avec la faute « loding ».
+Une seule erreur jette toute la config.
 Il n’y a pas de vérification de l’extension .json.
 
 Highscore

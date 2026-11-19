@@ -32,7 +32,7 @@ class Parser:
             self.info = Info(
                 level=[Level(width=20, height=20) for _ in range(10)]
             )
-            print(f"Error while loding configuration file:\n{e}")
+            print(f"Error while loading configuration file:\n{e}")
 
 
 class Level(BaseModel):
