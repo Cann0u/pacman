@@ -21,5 +21,4 @@ Rejouer avec le même nom écrase le meilleur score (5000 puis 10 donne 10).
 Niveaux
 
 Il n’y a que 42 pacgums, alors que le sujet demande « most corridors ».
-Leur placement utilise random.randint non seedé (game.py:367).
 La génération du labyrinthe n’est pas protégée par un try/except.

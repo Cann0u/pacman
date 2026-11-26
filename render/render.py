@@ -132,7 +132,11 @@ class Render:
             for event in pygame.event.get():
                 self.on_event(event)
             self.surface.fill("black")
-            self.on_loop()
+            try:
+                self.on_loop()
+            except Exception as e:
+                print(e)
+                return
             self.on_render()
             pygame.display.update()
 

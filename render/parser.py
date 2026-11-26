@@ -79,8 +79,9 @@ class Info(BaseModel):
     ) -> Any:
         try:
             return handler(v)
-        except (ValueError, ValidationError):
+        except (ValueError, ValidationError) as e:
             field_info = _field_info(cls, info)
+            print(f"Error while loading level: values ({v}) not correct it must be {}\n")
 
             if field_info is None or field_info.is_required():
                 raise

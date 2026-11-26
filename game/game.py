@@ -13,6 +13,8 @@ from render.sprites import Sprites
 from typing import Any
 from pathlib import Path
 
+class GameError(Exception):
+    ...
 
 class Game:
     def __init__(
@@ -279,11 +281,13 @@ class Game:
                 seed=seed,
             )
         )
-        self.maze.generate()
-        self.map = Map(self.maze.maze, self.sprites)
-        self.map.create()
-        self.add_entity(self.map.entity)
-
+        try:
+            self.maze.generate()
+            self.map = Map(self.maze.maze, self.sprites)
+            self.map.create()
+            self.add_entity(self.map.entity)
+        except Exception as e:
+            raise GameError(f"Error while loading the maze: {e}")
         if not pacman:
             for i in range(1, self.player + 1):
                 self.add_entity(
