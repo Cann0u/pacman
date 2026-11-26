@@ -267,6 +267,7 @@ class Game:
         ghosts: list[Ghost] | None = None,
         seed: int | None = None,
     ) -> None:
+        random.seed(seed)
         self.maze = mazegen.MazeGenerator(
             mazegen.MazeConfig(
                 height=self.info.level[self.level].height,
