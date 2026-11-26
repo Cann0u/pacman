@@ -1,60 +1,77 @@
 import pygame
 from .entity import Entity
-from .pacgum import PacGum
+from .pacgum import PacGum, SuperPacGum
 from .map import Map
 from .pacman import Pacman
 import json
 import mazegen
 import random
+from .ghosts import Ghost
+from .algo import Algo
 from render.menu import Menu, Button
+from render.sprites import Sprites
+from typing import Any
+from pathlib import Path
 
 
 class Game:
     def __init__(
         self,
-        player,
+        player: int,
         activate: bool,
-        surface: pygame.Surface,
-        font,
-        info,
-    ):
+        surface: pygame.surface.Surface,
+        font: pygame.font.Font,
+        info: Any,
+        sprites: Sprites,
+    ) -> None:
+        self.wait = True
         self.player = player
         self.state = activate
-        self.button = []
+        self.button: list[Button] = []
         self.focus = 0
         self.pause = False
+        self.pause_start = 0
         self.font = font
         self.surface = surface
-        self.entity = []
+        self.entity: list[Entity] = []
         self.info = info
+        self.sprites = sprites
         self.level = 0
         self.generate_level(seed=self.info.seed)
         self.time = self.info.level_max_time
         self.start_time = pygame.time.get_ticks()
-        self.end = None
+        self.end: str | None = None
         self.menu = Menu(False, self.surface, self.font, None)
-        self.menu.button.append(Button("Resume", 50, 50, self.resume))
-        self.menu.button.append(Button("Exit", 60, 50, self.quit))
+        self.menu.add_button(Button("Resume", 50, 50, self.resume))
+        self.menu.add_button(Button("Exit", 60, 50, self.quit))
 
-    def quit(self):
+    def quit(self) -> None:
         self.end = "quit"
 
-    def resume(self):
+    def resume(self) -> None:
         self.pause = False
+        paused_for = pygame.time.get_ticks() - self.pause_start
+        self.start_time += paused_for
+        for ent in self.entity:
+            if isinstance(ent, Pacman) and ent.death_start is not None:
+                ent.death_start += paused_for
 
-    def add_entity(self, entity: Entity | list):
+    def add_entity(self, entity: Entity | list[Entity]) -> None:
         if isinstance(entity, list):
             self.entity += entity
         else:
             self.entity.append(entity)
 
-    def event(self, event):
+    def event(self, event: pygame.event.Event) -> None:
         if self.pause:
             self.menu.event(event)
             return
         if event.type == pygame.KEYDOWN:
+            if self.wait:
+                self.wait = False
             if event.key == pygame.K_ESCAPE:
                 self.pause = True
+                self.pause_start = pygame.time.get_ticks()
         for i, ent in enumerate(self.entity):
             if isinstance(ent, Pacman):
                 entity = self.entity.copy()
@@ -63,28 +80,153 @@ class Game:
             else:
                 ent.event(event)
 
-    def loop(self):
-        if self.end or self.pause:
+    def update_death(self) -> bool:
+        pacmans = [e for e in self.entity if isinstance(e, Pacman)]
+        dying = [p for p in pacmans if p.death_start is not None]
+        if not dying:
+            return False
+        now = pygame.time.get_ticks()
+        if any(
+            p.death_start is not None
+            and now - p.death_start < self.sprites.death_duration()
+            for p in dying
+        ):
+            return True
+        for p in dying:
+            p.death_start = None
+        if any(p.live > 0 for p in dying):
+            self.reset_positions()
+        return True
+
+    def player_dead(self) -> int:
+        count = 0
+        for ent in self.entity:
+            if isinstance(ent, Pacman):
+                if ent.live <= 0:
+                    count += 1
+        return count
+
+    def loop(self) -> None:
+        if self.end or self.pause or self.wait:
+            return
+        if self.update_death():
             return
         if (pygame.time.get_ticks() - self.start_time) // 1000 > self.time:
+            for ent in self.entity:
+                if isinstance(ent, Pacman):
+                    ent.live -= 1
+        if self.player_dead() == self.player:
             self.end = "end"
             return
         pacgum = 0
+        from .map import Wall
+
         for i, ent in enumerate(self.entity):
-            if isinstance(ent, PacGum):
+            if isinstance(ent, (PacGum, SuperPacGum)):
                 pacgum += 1
                 if ent.taken:
                     self.entity.pop(i)
                     continue
+
             entity = self.entity.copy()
             entity.pop(i)
+            should_move = True
+
             if isinstance(ent, Pacman):
                 ent.check_entity(entity)
                 e_x, e_y = ent.coord
                 s_x, s_y = self.map.start
-                ent.pos = (e_x - s_x) // 20, (e_y - s_y) // 20
+                ent.pos = int((e_x - s_x) // 20), int((e_y - s_y) // 20)
                 ent.check_next(entity)
-            ent.moove_on()
+
+                if ent.hit_ghost:
+                    ent.hit_ghost = False
+                    ent.death_start = pygame.time.get_ticks()
+
+                if ent.frightened_mode:
+                    for e in self.entity:
+                        if isinstance(e, Ghost) and not e.ate:
+                            e.frightened = True
+                            e.flash = False
+                            e.speed = e.base_speed / 2
+                    ent.frightened_mode = False
+                elif (
+                    not ent.frightened_mode
+                    and ent.frightened_start is not None
+                ):
+                    elapsed = pygame.time.get_ticks() - ent.frightened_start
+                    if elapsed > 4000:
+                        for e in self.entity:
+                            if isinstance(e, Ghost):
+                                e.flash = True
+                    if elapsed > 6000:
+                        for e in self.entity:
+                            if isinstance(e, Ghost):
+                                e.frightened = False
+                                e.flash = False
+                                e.speed = e.base_speed
+
+                                ent.frightened_start = None
+
+            elif isinstance(ent, Ghost):
+                e_x, e_y = ent.coord
+                s_x, s_y = self.map.start
+                ent.pos = int((e_x - s_x) // 20), int((e_y - s_y) // 20)
+
+                aligned = (e_x - s_x - 2) % 20 == 0 and (
+                    e_y - s_y - 2
+                ) % 20 == 0
+
+                if ent.ate and ent.pos == ent.spawn:
+                    ent.frightened = False
+                    ent.ate = False
+                    ent.speed = ent.base_speed
+
+                if aligned:
+                    pacmans = [e for e in entity if isinstance(e, Pacman)]
+                    if pacmans:
+                        g_x, g_y = ent.pos
+                        pacman_ent = min(
+                            pacmans,
+                            key=lambda p: (p.pos[0] - g_x) ** 2
+                            + (p.pos[1] - g_y) ** 2,
+                        )
+                        p_dx, p_dy = pacman_ent.moove
+                        pacman_dir = (
+                            p_dx // 2 if p_dx else 0,
+                            p_dy // 2 if p_dy else 0,
+                        )
+                        ghosts = [
+                            e for e in self.entity if isinstance(e, Ghost)
+                        ]
+                        ent.update_target(pacman_ent.pos, pacman_dir, ghosts)
+
+                collapse = ent.check_collapse(entity)
+                if isinstance(collapse, Wall):
+                    continue
+
+                ent.move_accumulator += ent.speed
+                should_move = ent.move_accumulator >= 1
+                while ent.move_accumulator >= 1:
+                    e_x, e_y = ent.coord
+                    s_x, s_y = self.map.start
+                    ent.pos = int((e_x - s_x) // 20), int((e_y - s_y) // 20)
+
+                    aligned = (e_x - s_x - 2) % 20 == 0 and (
+                        e_y - s_y - 2
+                    ) % 20 == 0
+                    if ent.ate and aligned:
+                        ent.update_target()
+                    ent.move_accumulator -= 1
+                    collapse = ent.check_collapse(entity)
+                    if isinstance(collapse, Wall):
+                        continue
+                    ent.moove_on()
+                should_move = False
+
+            if should_move:
+                ent.moove_on()
+
         if pacgum == 0:
             pacman = []
             while self.entity != []:
@@ -99,7 +241,33 @@ class Game:
             self.generate_level(pacman)
             self.start_time = pygame.time.get_ticks()
 
-    def generate_level(self, pacman: list[Pacman] = None, seed: int = None):
+    def closest_valid(
+        self, valid: list[tuple[int, int]], target: tuple[int, int]
+    ) -> tuple[int, int]:
+        t_x, t_y = target
+        best = min(
+            valid, key=lambda pos: (pos[0] - t_x) ** 2 + (pos[1] - t_y) ** 2
+        )
+        valid.remove(best)
+        return best
+
+    def get_corners(self) -> list[tuple[int, int]]:
+        height = len(self.maze.maze)
+        width = len(self.maze.maze[0])
+        return [
+            (0, 0),
+            (width - 1, 0),
+            (0, height - 1),
+            (width - 1, height - 1),
+        ]
+
+    def generate_level(
+        self,
+        pacman: list[Pacman] | None = None,
+        ghosts: list[Ghost] | None = None,
+        seed: int | None = None,
+    ) -> None:
+        random.seed(seed)
         self.maze = mazegen.MazeGenerator(
             mazegen.MazeConfig(
                 height=self.info.level[self.level].height,
@@ -107,13 +275,15 @@ class Game:
                 entry_coord=(0, 0),
                 exit_coord=(1, 0),
                 output_file="output.txt",
+                perfect=False,
                 seed=seed,
             )
         )
         self.maze.generate()
-        self.map = Map(self.maze.maze)
+        self.map = Map(self.maze.maze, self.sprites)
         self.map.create()
         self.add_entity(self.map.entity)
+
         if not pacman:
             for i in range(1, self.player + 1):
                 self.add_entity(
@@ -124,16 +294,25 @@ class Game:
                                 if self.info.level[self.level].width % 2 == 1
                                 else self.info.level[self.level].width + 1
                             ),
-                            self.info.level[self.level].height + i * 2,
+                            (
+                                (self.info.level[self.level].height + i * 2)
+                                if (self.info.level[self.level].height + i * 2)
+                                % 2
+                                == 1
+                                else (
+                                    self.info.level[self.level].height + i * 2
+                                )
+                                - 1
+                            ),
                         ),
                         (0, 0),
                         self.map.start,
-                        None,
                         i,
                         self.font,
                         (16, 16),
                         self.info.lives,
                         0,
+                        self.sprites,
                     )
                 )
         else:
@@ -142,25 +321,71 @@ class Game:
                 pac.pos = x, y
                 c_x, c_y = self.map.start
                 pac.coord = x * 20 + c_x + 2, y * 20 + c_y + 2
+
         valid = self.check_valid()
+
+        if not ghosts:
+            corners = self.get_corners()
+            nb_ghosts = 4
+            for i in range(1, nb_ghosts + 1):
+                corner = corners[(i - 1) % len(corners)]
+                ghost_spawn = self.closest_valid(valid, corner)
+                g_x, g_y = ghost_spawn
+                c_x, c_y = self.map.start
+                self.add_entity(
+                    Ghost(
+                        ghost_spawn,
+                        (g_x * 20 + c_x + 2, g_y * 20 + c_y + 2),
+                        i,
+                        Algo(self.map),
+                        self.sprites,
+                        self.info.points_per_ghost,
+                        speed=0.75,
+                    )
+                )
+                self.add_entity(
+                    SuperPacGum(
+                        ghost_spawn,
+                        (0, 0),
+                        (g_x * 20 + c_x + 4, g_y * 20 + c_y + 4),
+                        self.info.points_per_super_pacgum,
+                        (12, 12),
+                        self.sprites,
+                    )
+                )
+        else:
+            corners = self.get_corners()
+            for ghost in ghosts:
+                corner = corners[(ghost.ghost - 1) % len(corners)]
+                ghost_spawn = self.closest_valid(valid, corner)
+                g_x, g_y = ghost_spawn
+                c_x, c_y = self.map.start
+                ghost.pos = ghost_spawn
+                ghost.coord = g_x * 20 + c_x + 2, g_y * 20 + c_y + 2
+                ghost.spawn = ghost_spawn
+                ghost.algo = Algo(self.map)
+                self.add_entity(ghost)
+
         if self.info.pacgum > len(valid):
             raise ValueError("To many PacGum")
         for i in range(self.info.pacgum):
             idc = random.randint(0, len(valid) - 1)
+            m_x, m_y = self.map.start
+            v_x, v_y = valid[idc]
             self.add_entity(
                 PacGum(
                     valid[idc],
                     (0, 0),
-                    self.map.start,
-                    None,
+                    (v_x * 20 + m_x + 6, v_y * 20 + m_y + 6),
                     self.info.points_per_pacgum,
                     (8, 8),
+                    self.sprites,
                 )
             )
             valid.pop(idc)
 
-    def check_valid(self):
-        valid = []
+    def check_valid(self) -> list[tuple[int, int]]:
+        valid: list[tuple[int, int]] = []
         for i, line in enumerate(self.maze.maze):
             for j, col in enumerate(line):
                 if col == "*":
@@ -173,12 +398,47 @@ class Game:
                         valid.append((j, i))
         return valid
 
-    def draw(self):
+    def reset_positions(self) -> None:
+        self.wait = True
+        self.start_time = pygame.time.get_ticks()
+        c_x, c_y = self.map.start
+        for ent in self.entity:
+            if isinstance(ent, Pacman):
+                x, y = ent.spawn
+                ent.pos = x, y
+                ent.coord = x * 20 + c_x + 2, y * 20 + c_y + 2
+                ent.moove = (0, 0)
+                ent.next = (0, 0)
+            elif isinstance(ent, Ghost):
+                x, y = ent.spawn
+                ent.pos = x, y
+                ent.coord = x * 20 + c_x + 2, y * 20 + c_y + 2
+                ent.moove = (0, 0)
+                ent.direction = None
+
+    def draw(self) -> None:
         if self.pause:
             self.menu.draw()
             return
         w_x, w_y = pygame.display.get_window_size()
-        time = self.time - (pygame.time.get_ticks() - self.start_time) // 1000
+        now = pygame.time.get_ticks()
+        hide_ghosts = any(
+            isinstance(e, Pacman)
+            and e.death_start is not None
+            and self.sprites.death_hides_ghosts(now - e.death_start)
+            for e in self.entity
+        )
+        for ent in self.entity:
+            if hide_ghosts and isinstance(ent, Ghost):
+                continue
+            ent.draw(self.surface)
+        if not self.wait:
+            time = (
+                self.time - (pygame.time.get_ticks() - self.start_time) // 1000
+            )
+        else:
+            self.start_time = pygame.time.get_ticks()
+            time = self.time
         f_x, f_y = self.font.size(str(time))
         self.surface.blit(
             self.font.render(str(time), False, "white"),
@@ -188,12 +448,10 @@ class Game:
             self.font.render("level: " + str(self.level + 1), False, "white"),
             (0, w_x // 2),
         )
-        for ent in self.entity:
-            ent.draw(self.surface)
 
 
 class End:
-    def __init__(self, state: Game, win: bool):
+    def __init__(self, state: Game, win: bool) -> None:
         self.score = sum(
             [i.score for i in state.entity if isinstance(i, Pacman)]
         )
@@ -206,7 +464,9 @@ class End:
         self.player = state.player
         self.hi_score = state.info.highscore_filename
         try:
-            with open(self.hi_score) as file:
+            path = Path(self.hi_score)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.hi_score, "r") as file:
                 self.d_score = json.load(file)
             if self.d_score != {}:
                 self.d_score = dict(
@@ -218,9 +478,9 @@ class End:
         except Exception:
             self.d_score = {}
 
-    def loop(self): ...
+    def loop(self) -> None: ...
 
-    def event(self, event):
+    def event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_RETURN:
                 if self.d_score == {}:
@@ -252,29 +512,36 @@ class End:
                 with open(self.hi_score, "w") as file:
                     json.dump({"hi_score": self.d_score}, file, indent=4)
                 self.end = True
-            if event.key < 255 and len(self.name) < 5:
-                self.name += chr(event.key)
+            if event.key < 255 and len(self.name) < 10:
+                if chr(event.key).isalnum():
+                    self.name += chr(event.key)
 
-    def draw(self):
+    def draw(self) -> None:
         w_x, w_y = pygame.display.get_window_size()
         if self.win:
             f_x, f_y = self.font.size("Victory")
             self.surface.blit(
                 self.font.render("Victory", False, "green"),
-                (w_x / 2 - f_x, w_y / 2 - f_y),
+                (w_x / 2 - f_x / 2, w_y / 2 - f_y),
             )
         else:
             f_x, f_y = self.font.size("GAME OVER")
             self.surface.blit(
                 self.font.render("GAME OVER", False, "red"),
-                (w_x / 2 - f_x, w_y / 2 - f_y),
+                (w_x / 2 - f_x / 2, w_y / 2 - f_y),
             )
-        f_x, f_y = self.font.size("Name : ")
+        f_x, f_y = self.font.size(f"{str(self.score)}")
+        self.surface.blit(
+            self.font.render(f"{str(self.score)}", False, "white"),
+            (w_x / 2 - f_x / 2, w_y / 3 + f_y),
+        )
+        f_x, f_y = self.font.size("Name ")
         self.surface.blit(
             self.font.render("Name :", False, "white"),
             (w_x / 2 - f_x, w_y / 2 + f_y),
         )
+        f_x, f_y = self.font.size(" ")
         self.surface.blit(
             self.font.render(self.name, False, "white"),
-            (w_x / 2, w_y / 2 + f_y),
+            (w_x / 2 + f_x, w_y / 2 + f_y),
         )

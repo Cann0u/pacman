@@ -1,30 +1,62 @@
 from .entity import Entity
-from typing import Tuple
 import pygame
+from render.sprites import Sprites
 
 
 class PacGum(Entity):
     def __init__(
         self,
-        pos: Tuple,
-        moove: Tuple,
-        coord: Tuple,
-        sprite: pygame.Surface,
+        pos: tuple[int, int],
+        moove: tuple[int, int],
+        coord: tuple[float, float],
         score: int,
-        hitbox
-    ):
-        super().__init__(pos, moove, coord, sprite, hitbox)
+        hitbox: tuple[int, int],
+        sprites: Sprites,
+    ) -> None:
+        super().__init__(pos, moove, coord, hitbox)
         self.score = score
         self.taken = False
-        x, y = self.pos
-        c_x, c_y = self.coord
-        self.coord = x * 20 + c_x + 6, y * 20 + c_y + 6
+        self.sprites = sprites
 
-    def draw(self, surface: pygame.Surface):
+    def draw(self, surface: pygame.surface.Surface) -> None:
         if not self.taken:
-            if isinstance(self.surface, pygame.Rect):
-                pygame.draw.rect(surface, "white", self.surface)
+            if self.sprites.tiles_available():
+                surface.blit(
+                    self.sprites.pacgum_sprite(),
+                    (self.coord[0] - 4, self.coord[1] - 4),
+                )
             else:
-                surface.blit(self.surface, self.coord)
+                pygame.draw.rect(surface, "white", self.surface)
 
-    def event(self, event): ...
+    def event(
+        self, event: pygame.event.Event, entity: list[Entity] | None = None
+    ) -> None: ...
+
+
+class SuperPacGum(Entity):
+    def __init__(
+        self,
+        pos: tuple[int, int],
+        moove: tuple[int, int],
+        coord: tuple[float, float],
+        score: int,
+        hitbox: tuple[int, int],
+        sprites: Sprites,
+    ) -> None:
+        super().__init__(pos, moove, coord, hitbox)
+        self.score = score
+        self.taken = False
+        self.sprites = sprites
+
+    def draw(self, surface: pygame.surface.Surface) -> None:
+        if not self.taken:
+            if self.sprites.tiles_available():
+                frame = self.sprites.super_pacgum_sprite()
+                if frame:
+                    surface.blit(frame, self.coord)
+            else:
+                pygame.draw.rect(surface, "red", self.surface)
+
+    def event(
+        self, event: pygame.event.Event, entity: list[Entity] | None = None
+    ) -> None: ...
