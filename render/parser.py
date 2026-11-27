@@ -61,12 +61,12 @@ class Level(BaseModel):
             return handler(v)
         except (ValueError, ValidationError) as e:
             field_info = cls.__field_info(cls, info)
-            print(f"Error while loading {info.field_name}: values ({v}) not correct it must be {cls.__field_fork(field_info)}")
-            print(f"Loading the default value {field_info.default}\n")
 
             if field_info is None or field_info.is_required():
                 raise
 
+            print(f"Error while loading {info.field_name}: values ({v}) not correct it must be {cls.__field_fork(field_info)}")
+            print(f"Loading the default value {field_info.default}\n")
             return field_info.get_default(call_default_factory=True)
 
 
@@ -118,10 +118,10 @@ class Info(BaseModel):
             return handler(v)
         except (ValueError, ValidationError) as e:
             field_info = cls.__field_info(cls, info)
-            print(f"Error while loading {info.field_name}: values ({v}) not correct it must be {cls.__field_fork(field_info)}\n")
-            print(f"Loading the default value {field_info.default}\n")
 
             if field_info is None or field_info.is_required():
                 raise
 
+            print(f"Error while loading {info.field_name}: values ({v}) not correct it must be {cls.__field_fork(field_info)}\n")
+            print(f"Loading the default value {field_info.default}\n")
             return field_info.get_default(call_default_factory=True)
