@@ -3,7 +3,7 @@ from .entity import Entity
 from .pacgum import PacGum, SuperPacGum
 from .map import Map
 from .pacman import Pacman
-import json
+import json5
 import mazegen
 import random
 from .ghosts import Ghost
@@ -471,7 +471,7 @@ class End:
             path = Path(self.hi_score)
             path.parent.mkdir(parents=True, exist_ok=True)
             with open(self.hi_score, "r") as file:
-                self.d_score = json.load(file)
+                self.d_score = json5.load(file)
             if self.d_score != {}:
                 self.d_score = dict(
                     sorted(
@@ -514,7 +514,7 @@ class End:
                         if i < 10
                     }
                 with open(self.hi_score, "w") as file:
-                    json.dump({"hi_score": self.d_score}, file, indent=4)
+                    json5.dump({"hi_score": self.d_score}, file, indent=4)
                 self.end = True
             if event.key < 255 and len(self.name) < 10:
                 if chr(event.key).isalnum():

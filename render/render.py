@@ -1,5 +1,5 @@
 import pygame
-import json
+import json5
 from game.game import Game, End
 from .parser import Parser
 from .menu import Menu, Button, Image, Text
@@ -59,7 +59,7 @@ class Render:
         self.state.add_text(Text("HIGHSCORE :", 13, 50))
         try:
             with open(self.parser.info.highscore_filename) as file:
-                dict = json.load(file)
+                dict = json5.load(file)
                 for i, user in enumerate(dict["hi_score"]):
                     self.state.add_text(
                         Text(

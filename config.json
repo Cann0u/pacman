@@ -2,7 +2,7 @@
 	"highscore_filename": "score/score.json",
 	"level":[
 		{
-			"width": 12,
+			"width": -12,
 			"height": 12
 		},
 		{
@@ -42,7 +42,7 @@
 			"height": 20
 		}
 	],
-	"lives" : -1,
+	"lives" : 3,
 	"pacgum" : 3,
 	"points_per_pacgum" : 10,
 	"points_per_super_pacgum" : 50,
