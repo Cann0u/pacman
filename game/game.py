@@ -209,7 +209,11 @@ class Game:
                         ent.update_target(pacman_ent.pos, pacman_dir, ghosts)
 
                 collapse = ent.check_collapse(entity)
-                if isinstance(collapse, Wall):
+                skip = False
+                for touch in collapse:
+                    if isinstance(touch, Wall):
+                        skip = True
+                if skip:
                     continue
 
                 ent.move_accumulator += ent.speed
@@ -226,7 +230,11 @@ class Game:
                         ent.update_target()
                     ent.move_accumulator -= 1
                     collapse = ent.check_collapse(entity)
-                    if isinstance(collapse, Wall):
+                    skip = False
+                    for touch in collapse:
+                        if isinstance(touch, Wall):
+                            skip = True
+                    if skip:
                         continue
                     ent.moove_on()
                 should_move = False

@@ -62,29 +62,33 @@ class Pacman(Entity):
                         prev = m_x, m_y
                         self.moove = (2, 0)
                         ent = self.check_collapse(entity)
-                        if isinstance(ent, Wall):
-                            self.moove = prev
+                        for i in ent:
+                            if isinstance(i, Wall):
+                                self.moove = prev
                         self.next = (2, 0)
                     case pygame.K_LEFT:
                         prev = m_x, m_y = self.moove
                         self.moove = (-2, 0)
                         ent = self.check_collapse(entity)
-                        if ent:
-                            self.moove = prev
+                        for i in ent:
+                            if isinstance(i, Wall):
+                                self.moove = prev
                         self.next = (-2, 0)
                     case pygame.K_DOWN:
                         prev = m_x, m_y = self.moove
                         self.moove = (0, 2)
                         ent = self.check_collapse(entity)
-                        if ent:
-                            self.moove = prev
+                        for i in ent:
+                            if isinstance(i, Wall):
+                                self.moove = prev
                         self.next = (0, 2)
                     case pygame.K_UP:
                         prev = m_x, m_y = self.moove
                         self.moove = (0, -2)
                         ent = self.check_collapse(entity)
-                        if ent:
-                            self.moove = prev
+                        for i in ent:
+                            if isinstance(i, Wall):
+                                self.moove = prev
                         self.next = (0, -2)
             else:
                 match event.key:
@@ -92,29 +96,33 @@ class Pacman(Entity):
                         prev = m_x, m_y = self.moove
                         self.moove = (2, 0)
                         ent = self.check_collapse(entity)
-                        if ent:
-                            self.moove = prev
+                        for i in ent:
+                            if isinstance(i, Wall):
+                                self.moove = prev
                         self.next = (2, 0)
                     case pygame.K_a:
                         prev = m_x, m_y = self.moove
                         self.moove = (-2, 0)
                         ent = self.check_collapse(entity)
-                        if ent:
-                            self.moove = prev
+                        for i in ent:
+                            if isinstance(i, Wall):
+                                self.moove = prev
                         self.next = (-2, 0)
                     case pygame.K_s:
                         prev = m_x, m_y = self.moove
                         self.moove = (0, 2)
                         ent = self.check_collapse(entity)
-                        if ent:
-                            self.moove = prev
+                        for i in ent:
+                            if isinstance(i, Wall):
+                                self.moove = prev
                         self.next = (0, 2)
                     case pygame.K_w:
                         prev = m_x, m_y = self.moove
                         self.moove = (0, -2)
                         ent = self.check_collapse(entity)
-                        if ent:
-                            self.moove = prev
+                        for i in ent:
+                            if isinstance(i, Wall):
+                                self.moove = prev
                         self.next = (0, -2)
 
     def check_next(self, entity: list[Entity]) -> None:
@@ -125,35 +133,37 @@ class Pacman(Entity):
         if m_x != 0 or m_y != 0:
             self.moove = next
             ent = self.check_collapse(entity)
-            if isinstance(ent, (Pacman, Wall)):
-                self.moove = prev
+            for i in ent:
+                if isinstance(i, (Pacman, Wall)):
+                    self.moove = prev
 
     def check_entity(self, entity: list[Entity]) -> None:
-        ent = self.check_collapse(entity)
+        ents = self.check_collapse(entity)
         from .ghosts import Ghost
         from .pacgum import PacGum, SuperPacGum
 
-        if isinstance(ent, PacGum):
-            self.score += ent.score
-            ent.taken = True
-        if isinstance(ent, SuperPacGum):
-            self.score += ent.score
-            ent.taken = True
-            self.frightened_mode = True
-            self.ghost_multiplier = 1
-            self.frightened_start = pygame.time.get_ticks()
-        if isinstance(ent, Ghost):
-            if ent.frightened and not ent.ate:
-                self.score += ent.scores * self.ghost_multiplier
-                self.ghost_multiplier += 1
-                ent.ate = True
+        for ent in ents:
+            if isinstance(ent, PacGum):
+                self.score += ent.score
+                ent.taken = True
+            if isinstance(ent, SuperPacGum):
+                self.score += ent.score
+                ent.taken = True
+                self.frightened_mode = True
+                self.ghost_multiplier = 1
+                self.frightened_start = pygame.time.get_ticks()
+            if isinstance(ent, Ghost):
+                if ent.frightened and not ent.ate:
+                    self.score += ent.scores * self.ghost_multiplier
+                    self.ghost_multiplier += 1
+                    ent.ate = True
 
-                ent.speed = ent.base_speed * 3
-            elif not self.cheat and not ent.ate:
-                self.live -= 1
-                self.hit_ghost = True
-        if isinstance(ent, (Pacman, Wall)):
-            self.moove = 0, 0
+                    ent.speed = ent.base_speed * 3
+                elif not self.cheat and not ent.ate:
+                    self.live -= 1
+                    self.hit_ghost = True
+            if isinstance(ent, (Pacman, Wall)):
+                self.moove = 0, 0
 
     def draw(self, surface: pygame.surface.Surface) -> None:
         if self.live <= 0 and self.death_start is None:
