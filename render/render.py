@@ -65,12 +65,12 @@ class Render:
                 for i, user in enumerate(dict["hi_score"]):
                     self.state.add_text(
                         Text(
-                            f"{user} : {dict['hi_score'][user]}",
+                            f"{user['name']} : {user['scores']}",
                             20 + 7 * i,
                             50,
                         )
                     )
-        except (FileNotFoundError, PermissionError, ValueError) as e:
+        except (FileNotFoundError, PermissionError, ValueError, KeyError) as e:
             print(e)
         self.state.add_button(Button("BACK", 90, 50, self.start))
 

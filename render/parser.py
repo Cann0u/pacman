@@ -1,5 +1,5 @@
 from typing import Any
-
+from dataclasses import dataclass
 import json5
 from pydantic import (
     BaseModel,
@@ -21,11 +21,17 @@ class Parser:
         try:
             with open(file) as f:
                 self.info = Info(**json5.load(f))
-        except (ValidationError, ValueError) as e:
+        except (ValidationError, ValueError, FileNotFoundError) as e:
             self.info = Info(
                 level=[Level(width=20, height=20) for _ in range(10)]
             )
             print(f"Error while loading configuration file:\n{e}")
+
+
+@dataclass(order=True)
+class Player:
+    name: str = ""
+    scores: int = 0
 
 
 class Level(BaseModel):

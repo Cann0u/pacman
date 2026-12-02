@@ -1,14 +1,24 @@
 {
-    "hi_score": {
-        "flo": 5320,
-        "test": 1600,
-        "raph": 1260,
-        "db": 780,
-        "": 740,
-        "merde": 390,
-        "lou": 220,
-        "www": 170,
-        "loul": 110,
-        "bd": 110
-    }
+    hi_score: [
+        {
+            name: "bob2",
+            scores: 760,
+        },
+        {
+            name: "bob2",
+            scores: 0,
+        },
+        {
+            name: "yes",
+            scores: 0,
+        },
+        {
+            name: "mais",
+            scores: 0,
+        },
+        {
+            name: "lfniqgiyfe",
+            scores: 0,
+        },
+    ],
 }

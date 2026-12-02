@@ -160,8 +160,8 @@ class Pacman(Entity):
 
                     ent.speed = ent.base_speed * 3
                 elif not self.cheat and not ent.ate:
-                    self.live -= 1
                     self.hit_ghost = True
+
             if isinstance(ent, (Pacman, Wall)):
                 self.moove = 0, 0
 

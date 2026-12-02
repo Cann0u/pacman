@@ -1,6 +1,7 @@
 import random
 from pathlib import Path
 from typing import Any
+from dataclasses import asdict
 
 import json5
 import mazegen
@@ -8,6 +9,7 @@ import pygame
 
 from render.menu import Button, Menu
 from render.sprites import Sprites
+from render.parser import Player
 
 from .algo import Algo
 from .entity import Entity
@@ -147,6 +149,7 @@ class Game:
 
                 if ent.hit_ghost:
                     ent.hit_ghost = False
+                    ent.live -= 1
                     ent.death_start = pygame.time.get_ticks()
 
                 if ent.frightened_mode:
@@ -468,16 +471,17 @@ class Game:
 
 class End:
     def __init__(self, state: Game, win: bool) -> None:
-        self.score = sum(
-            [i.score for i in state.entity if isinstance(i, Pacman)]
+        self.player = Player(
+            scores=sum(
+                [i.score for i in state.entity if isinstance(i, Pacman)]
+            )
         )
         self.win = win
         self.surface = state.surface
         self.font = state.font
         self.end = False
-        self.name = ""
         self.letter = 0
-        self.player = state.player
+        self.player_num = state.player
         self.hi_score = state.info.highscore_filename
         try:
             path = Path(self.hi_score)
@@ -485,50 +489,58 @@ class End:
             with open(self.hi_score, "r") as file:
                 self.d_score = json5.load(file)
             if self.d_score != {}:
-                self.d_score = dict(
+                self.d_score = [Player(**i) for i in self.d_score["hi_score"]]
+                self.d_score = list(
                     sorted(
-                        self.d_score["hi_score"].items(),
-                        key=lambda item: item[1],
+                        self.d_score,
+                        key=lambda item: item.scores,
                     )
                 )
-        except (FileNotFoundError, PermissionError, ValueError):
-            self.d_score = {}
+        except (
+            FileNotFoundError,
+            PermissionError,
+            ValueError,
+            KeyError,
+            TypeError,
+        ):
+            self.d_score = []
 
     def loop(self) -> None: ...
 
     def event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_RETURN:
-                if self.d_score == {} or (
-                    min(self.d_score.values()) < self.score
-                    or len(self.d_score.values()) < 10
-                ):
-                    if self.player == 1:
-                        self.d_score[self.name] = self.score
-                    else:
-                        self.d_score["duo " + self.name] = self.score
-                self.d_score = dict(
+                if self.player_num == 1:
+                    self.d_score.append(self.player)
+                else:
+                    self.player.name = "duo " + self.player.name
+                    self.d_score.append()
+                self.d_score = list(
                     sorted(
-                        self.d_score.items(),
-                        key=lambda item: item[1],
+                        self.d_score,
+                        key=lambda player: player.scores,
                         reverse=True,
                     )
                 )
                 if len(self.d_score) > 10:
-                    self.d_score = {
-                        j: self.d_score[j]
-                        for i, j in enumerate(self.d_score)
-                        if i < 10
-                    }
+                    self.d_score = self.d_score[:10]
                 with open(self.hi_score, "w") as file:
-                    json5.dump({"hi_score": self.d_score}, file, indent=4)
+                    json5.dump(
+                        {
+                            "hi_score": [
+                                asdict(player) for player in self.d_score
+                            ]
+                        },
+                        file,
+                        indent=4,
+                    )
                 self.end = True
             if (
                 event.key < 255
-                and len(self.name) < 10
+                and len(self.player.name) < 10
                 and chr(event.key).isalnum()
             ):
-                self.name += chr(event.key)
+                self.player.name += chr(event.key)
 
     def draw(self) -> None:
         w_x, w_y = pygame.display.get_window_size()
@@ -544,9 +556,9 @@ class End:
                 self.font.render("GAME OVER", False, "red"),
                 (w_x / 2 - f_x / 2, w_y / 2 - f_y),
             )
-        f_x, f_y = self.font.size(f"{self.score!s}")
+        f_x, f_y = self.font.size(f"{self.player.scores!s}")
         self.surface.blit(
-            self.font.render(f"{self.score!s}", False, "white"),
+            self.font.render(f"{self.player.scores!s}", False, "white"),
             (w_x / 2 - f_x / 2, w_y / 3 + f_y),
         )
         f_x, f_y = self.font.size("Name ")
@@ -556,6 +568,6 @@ class End:
         )
         f_x, f_y = self.font.size(" ")
         self.surface.blit(
-            self.font.render(self.name, False, "white"),
+            self.font.render(self.player.name, False, "white"),
             (w_x / 2 + f_x, w_y / 2 + f_y),
         )
