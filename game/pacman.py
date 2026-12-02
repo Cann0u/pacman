@@ -1,7 +1,9 @@
 import pygame
+
+from render.sprites import Sprites
+
 from .entity import Entity
 from .map import Wall
-from render.sprites import Sprites
 
 
 class Pacman(Entity):
@@ -123,13 +125,13 @@ class Pacman(Entity):
         if m_x != 0 or m_y != 0:
             self.moove = next
             ent = self.check_collapse(entity)
-            if isinstance(ent, Pacman) or isinstance(ent, Wall):
+            if isinstance(ent, (Pacman, Wall)):
                 self.moove = prev
 
     def check_entity(self, entity: list[Entity]) -> None:
         ent = self.check_collapse(entity)
-        from .pacgum import PacGum, SuperPacGum
         from .ghosts import Ghost
+        from .pacgum import PacGum, SuperPacGum
 
         if isinstance(ent, PacGum):
             self.score += ent.score
@@ -150,7 +152,7 @@ class Pacman(Entity):
             elif not self.cheat and not ent.ate:
                 self.live -= 1
                 self.hit_ghost = True
-        if isinstance(ent, Pacman) or isinstance(ent, Wall):
+        if isinstance(ent, (Pacman, Wall)):
             self.moove = 0, 0
 
     def draw(self, surface: pygame.surface.Surface) -> None:

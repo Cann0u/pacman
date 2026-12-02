@@ -1,8 +1,10 @@
-import pygame
 import json5
-from game.game import Game, End
+import pygame
+
+from game.game import End, Game, GameError
+
+from .menu import Button, Image, Menu, Text
 from .parser import Parser
-from .menu import Menu, Button, Image, Text
 from .sprites import Sprites
 
 
@@ -68,9 +70,8 @@ class Render:
                             50,
                         )
                     )
-        except Exception as e:
+        except (FileNotFoundError, PermissionError, ValueError) as e:
             print(e)
-
         self.state.add_button(Button("BACK", 90, 50, self.start))
 
     def info(self) -> None:
@@ -134,7 +135,7 @@ class Render:
             self.surface.fill("black")
             try:
                 self.on_loop()
-            except Exception as e:
+            except GameError as e:
                 print(e)
                 return
             self.on_render()

@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import pygame
 
 
@@ -29,31 +30,27 @@ class Entity:
             he_x, he_y = ent.hitbox
             e_x, e_y = e_x + he_x / 2, e_y + he_y / 2
             if x <= e_x:
-                if y <= e_y:
-                    if (
-                        x + h_x / 2 >= e_x - he_x / 2
-                        and y + h_y / 2 >= e_y - he_y / 2
-                    ):
-                        return ent
-                if y >= e_y:
-                    if (
-                        x + h_x / 2 >= e_x - he_x / 2
-                        and y - h_y / 2 <= e_y + he_y / 2
-                    ):
-                        return ent
+                if y <= e_y and (
+                    x + h_x / 2 >= e_x - he_x / 2
+                    and y + h_y / 2 >= e_y - he_y / 2
+                ):
+                    return ent
+                if y >= e_y and (
+                    x + h_x / 2 >= e_x - he_x / 2
+                    and y - h_y / 2 <= e_y + he_y / 2
+                ):
+                    return ent
             if x >= e_x:
-                if y <= e_y:
-                    if (
-                        x - h_x / 2 <= e_x + he_x / 2
-                        and y + h_y / 2 >= e_y - he_y / 2
-                    ):
-                        return ent
-                if y >= e_y:
-                    if (
-                        x - h_x / 2 <= e_x + he_x / 2
-                        and y - h_y / 2 <= e_y + he_y / 2
-                    ):
-                        return ent
+                if y <= e_y and (
+                    x - h_x / 2 <= e_x + he_x / 2
+                    and y + h_y / 2 >= e_y - he_y / 2
+                ):
+                    return ent
+                if y >= e_y and (
+                    x - h_x / 2 <= e_x + he_x / 2
+                    and y - h_y / 2 <= e_y + he_y / 2
+                ):
+                    return ent
         return None
 
     def moove_on(self) -> None:

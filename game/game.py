@@ -1,20 +1,25 @@
-import pygame
-from .entity import Entity
-from .pacgum import PacGum, SuperPacGum
-from .map import Map
-from .pacman import Pacman
+import random
+from pathlib import Path
+from typing import Any
+
 import json5
 import mazegen
-import random
-from .ghosts import Ghost
-from .algo import Algo
-from render.menu import Menu, Button
+import pygame
+
+from render.menu import Button, Menu
 from render.sprites import Sprites
-from typing import Any
-from pathlib import Path
+
+from .algo import Algo
+from .entity import Entity
+from .ghosts import Ghost
+from .map import Map
+from .pacgum import PacGum, SuperPacGum
+from .pacman import Pacman
+
 
 class GameError(Exception):
     ...
+
 
 class Game:
     def __init__(
@@ -103,9 +108,8 @@ class Game:
     def player_dead(self) -> int:
         count = 0
         for ent in self.entity:
-            if isinstance(ent, Pacman):
-                if ent.live <= 0:
-                    count += 1
+            if isinstance(ent, Pacman) and ent.live <= 0:
+                count += 1
         return count
 
     def loop(self) -> None:
@@ -190,8 +194,9 @@ class Game:
                         g_x, g_y = ent.pos
                         pacman_ent = min(
                             pacmans,
-                            key=lambda p: (p.pos[0] - g_x) ** 2
-                            + (p.pos[1] - g_y) ** 2,
+                            key=lambda p: (
+                                (p.pos[0] - g_x) ** 2 + (p.pos[1] - g_y) ** 2
+                            ),
                         )
                         p_dx, p_dy = pacman_ent.moove
                         pacman_dir = (
@@ -270,23 +275,23 @@ class Game:
         seed: int | None = None,
     ) -> None:
         random.seed(seed)
-        self.maze = mazegen.MazeGenerator(
-            mazegen.MazeConfig(
-                height=self.info.level[self.level].height,
-                width=self.info.level[self.level].width,
-                entry_coord=(0, 0),
-                exit_coord=(1, 0),
-                output_file="output.txt",
-                perfect=False,
-                seed=seed,
-            )
-        )
         try:
+            self.maze = mazegen.MazeGenerator(
+                mazegen.MazeConfig(
+                    height=self.info.level[self.level].height,
+                    width=self.info.level[self.level].width,
+                    entry_coord=(0, 0),
+                    exit_coord=(1, 0),
+                    output_file="output.txt",
+                    perfect=False,
+                    seed=seed,
+                )
+            )
             self.maze.generate()
             self.map = Map(self.maze.maze, self.sprites)
             self.map.create()
             self.add_entity(self.map.entity)
-        except Exception as e:
+        except (ValueError, StopIteration) as e:
             raise GameError(f"Error while loading the maze: {e}")
         if not pacman:
             for i in range(1, self.player + 1):
@@ -392,14 +397,13 @@ class Game:
         valid: list[tuple[int, int]] = []
         for i, line in enumerate(self.maze.maze):
             for j, col in enumerate(line):
-                if col == "*":
-                    if (
-                        self.maze.maze[i - 1][j] == "*"
-                        or self.maze.maze[i + 1][j] == "*"
-                        or self.maze.maze[i][j - 1] == "*"
-                        or self.maze.maze[i][j + 1] == "*"
-                    ):
-                        valid.append((j, i))
+                if col == "*" and (
+                    self.maze.maze[i - 1][j] == "*"
+                    or self.maze.maze[i + 1][j] == "*"
+                    or self.maze.maze[i][j - 1] == "*"
+                    or self.maze.maze[i][j + 1] == "*"
+                ):
+                    valid.append((j, i))
         return valid
 
     def reset_positions(self) -> None:
@@ -479,7 +483,7 @@ class End:
                         key=lambda item: item[1],
                     )
                 )
-        except Exception:
+        except (FileNotFoundError, PermissionError, ValueError):
             self.d_score = {}
 
     def loop(self) -> None: ...
@@ -487,12 +491,7 @@ class End:
     def event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_RETURN:
-                if self.d_score == {}:
-                    if self.player == 1:
-                        self.d_score[self.name] = self.score
-                    else:
-                        self.d_score["duo " + self.name] = self.score
-                elif (
+                if self.d_score == {} or (
                     min(self.d_score.values()) < self.score
                     or len(self.d_score.values()) < 10
                 ):
@@ -516,9 +515,12 @@ class End:
                 with open(self.hi_score, "w") as file:
                     json5.dump({"hi_score": self.d_score}, file, indent=4)
                 self.end = True
-            if event.key < 255 and len(self.name) < 10:
-                if chr(event.key).isalnum():
-                    self.name += chr(event.key)
+            if (
+                event.key < 255
+                and len(self.name) < 10
+                and chr(event.key).isalnum()
+            ):
+                self.name += chr(event.key)
 
     def draw(self) -> None:
         w_x, w_y = pygame.display.get_window_size()
@@ -534,9 +536,9 @@ class End:
                 self.font.render("GAME OVER", False, "red"),
                 (w_x / 2 - f_x / 2, w_y / 2 - f_y),
             )
-        f_x, f_y = self.font.size(f"{str(self.score)}")
+        f_x, f_y = self.font.size(f"{self.score!s}")
         self.surface.blit(
-            self.font.render(f"{str(self.score)}", False, "white"),
+            self.font.render(f"{self.score!s}", False, "white"),
             (w_x / 2 - f_x / 2, w_y / 3 + f_y),
         )
         f_x, f_y = self.font.size("Name ")

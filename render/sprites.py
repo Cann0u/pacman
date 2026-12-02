@@ -1,10 +1,9 @@
 from pathlib import Path
-from typing import Optional
 
 import pygame
 
 Color = tuple[int, int, int]
-Recolor = Optional[tuple[Color, Color]]
+Recolor = tuple[Color, Color] | None
 
 ASSETS = Path(__file__).resolve().parent.parent / "sprite"
 
@@ -59,7 +58,7 @@ class Sprites:
         self._cache: dict[tuple[object, ...], pygame.surface.Surface] = {}
 
     @staticmethod
-    def _load(path: Path) -> Optional[pygame.surface.Surface]:
+    def _load(path: Path) -> pygame.surface.Surface | None:
         try:
             img = pygame.image.load(str(path)).convert()
         except (pygame.error, FileNotFoundError) as e:
@@ -84,9 +83,7 @@ class Sprites:
                     sprite.set_at((x, y), new)
 
     @staticmethod
-    def direction_from_move(
-        move: tuple[int, int], default: str
-    ) -> str:
+    def direction_from_move(move: tuple[int, int], default: str) -> str:
         dx, dy = move
         if dx > 0:
             return "right"
@@ -123,9 +120,9 @@ class Sprites:
         self, direction: str, moving: bool, player: int = 1
     ) -> pygame.surface.Surface:
         if moving:
-            step = (
-                pygame.time.get_ticks() // PACMAN_FRAME_MS
-            ) % len(PACMAN_CYCLE)
+            step = (pygame.time.get_ticks() // PACMAN_FRAME_MS) % len(
+                PACMAN_CYCLE
+            )
             col = PACMAN_CYCLE[step]
         else:
             col = 1
@@ -182,7 +179,7 @@ class Sprites:
 
     def pacman_death_frame(
         self, elapsed: int, direction: str, player: int = 1
-    ) -> Optional[pygame.surface.Surface]:
+    ) -> pygame.surface.Surface | None:
         if elapsed < DEATH_FREEZE_MS:
             return self.pacman_frame(direction, False, player)
         index = (elapsed - DEATH_FREEZE_MS) // DEATH_FRAME_MS
@@ -214,15 +211,21 @@ class Sprites:
     def pacgum_sprite(self) -> pygame.surface.Surface:
         return self.tile(*PELLET_TILE, size=16)
 
-    def super_pacgum_sprite(self) -> Optional[pygame.surface.Surface]:
+    def super_pacgum_sprite(self) -> pygame.surface.Surface | None:
         if (pygame.time.get_ticks() // SUPER_BLINK_MS) % 2:
             return None
         return self.tile(*SUPER_PELLET_TILE, size=12)
 
     @staticmethod
     def _wall_pixels(
-        up: bool, down: bool, left: bool, right: bool,
-        ul: bool, ur: bool, dl: bool, dr: bool,
+        up: bool,
+        down: bool,
+        left: bool,
+        right: bool,
+        ul: bool,
+        ur: bool,
+        dl: bool,
+        dr: bool,
     ) -> set[tuple[int, int]]:
         px: set[tuple[int, int]] = set()
         a, b, end = LINE_A, LINE_B, LOGICAL - 1
@@ -261,11 +264,25 @@ class Sprites:
 
     def wall_sprite(
         self,
-        up: bool, down: bool, left: bool, right: bool,
-        up_left: bool, up_right: bool, down_left: bool, down_right: bool,
+        up: bool,
+        down: bool,
+        left: bool,
+        right: bool,
+        up_left: bool,
+        up_right: bool,
+        down_left: bool,
+        down_right: bool,
     ) -> pygame.surface.Surface:
-        flags = (up, down, left, right,
-                 up_left, up_right, down_left, down_right)
+        flags = (
+            up,
+            down,
+            left,
+            right,
+            up_left,
+            up_right,
+            down_left,
+            down_right,
+        )
         key = ("wall", *flags)
         if key not in self._cache:
             c = self.tile(4, 4).get_at((0, 3))
