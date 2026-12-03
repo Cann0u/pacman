@@ -170,12 +170,13 @@ to its interface:
 ```python
 mazegen.MazeGenerator(
     mazegen.MazeConfig(
-        height=..., width=...,          # from the level entry of the config
+        height=...,
+        width=...,  # from the level entry of the config
         entry_coord=(0, 0),
         exit_coord=(1, 0),
         output_file="output.txt",
-        perfect=False,                  # loops allowed: Pac-Man-style corridors
-        seed=seed,                      # config "seed" for level 1, None afterwards
+        perfect=False,  # loops allowed: Pac-Man-style corridors
+        seed=seed,  # config "seed" for level 1, None afterwards
     )
 ).generate()
 ```

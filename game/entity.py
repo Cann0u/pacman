@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import List
 import pygame
 
 
@@ -19,42 +20,39 @@ class Entity:
         self.accu_move = 0
         self.surface = pygame.Rect(self.coord, self.hitbox)
 
-    def check_collapse(self, entity: list[Entity]) -> Entity | None:
+    def check_collapse(self, entity: list[Entity]) -> List[Entity]:
         x, y = self.coord
         m_x, m_y = self.moove
         h_x, h_y = self.hitbox
         x, y = x + h_x / 2 + m_x, y + h_y / 2 + m_y
+        touch = []
         for ent in entity:
             e_x, e_y = ent.coord
             he_x, he_y = ent.hitbox
             e_x, e_y = e_x + he_x / 2, e_y + he_y / 2
             if x <= e_x:
-                if y <= e_y:
-                    if (
-                        x + h_x / 2 >= e_x - he_x / 2
-                        and y + h_y / 2 >= e_y - he_y / 2
-                    ):
-                        return ent
-                if y >= e_y:
-                    if (
-                        x + h_x / 2 >= e_x - he_x / 2
-                        and y - h_y / 2 <= e_y + he_y / 2
-                    ):
-                        return ent
+                if y <= e_y and (
+                    x + h_x / 2 >= e_x - he_x / 2
+                    and y + h_y / 2 >= e_y - he_y / 2
+                ):
+                    touch.append(ent)
+                if y >= e_y and (
+                    x + h_x / 2 >= e_x - he_x / 2
+                    and y - h_y / 2 <= e_y + he_y / 2
+                ):
+                    touch.append(ent)
             if x >= e_x:
-                if y <= e_y:
-                    if (
-                        x - h_x / 2 <= e_x + he_x / 2
-                        and y + h_y / 2 >= e_y - he_y / 2
-                    ):
-                        return ent
-                if y >= e_y:
-                    if (
-                        x - h_x / 2 <= e_x + he_x / 2
-                        and y - h_y / 2 <= e_y + he_y / 2
-                    ):
-                        return ent
-        return None
+                if y <= e_y and (
+                    x - h_x / 2 <= e_x + he_x / 2
+                    and y + h_y / 2 >= e_y - he_y / 2
+                ):
+                    touch.append(ent)
+                if y >= e_y and (
+                    x - h_x / 2 <= e_x + he_x / 2
+                    and y - h_y / 2 <= e_y + he_y / 2
+                ):
+                    touch.append(ent)
+        return touch
 
     def moove_on(self) -> None:
         p_x, p_y = self.coord

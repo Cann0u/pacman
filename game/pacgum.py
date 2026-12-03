@@ -1,6 +1,8 @@
-from .entity import Entity
 import pygame
+
 from render.sprites import Sprites
+
+from .entity import Entity
 
 
 class PacGum(Entity):

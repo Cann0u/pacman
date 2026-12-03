@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "json5>=0.17.3",
     "mazegen",
     "pydantic>=2.0",
     "pygame>=2.6.1",
@@ -22,6 +23,10 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = "pygame.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "json5.*"
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]

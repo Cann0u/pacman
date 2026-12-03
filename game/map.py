@@ -1,7 +1,8 @@
-from typing import List
-from .entity import Entity
 import pygame
+
 from render.sprites import Sprites
+
+from .entity import Entity
 
 
 class Wall(Entity):
@@ -24,9 +25,9 @@ class Wall(Entity):
 
 
 class Map:
-    def __init__(self, maze: List[List[str]], sprites: Sprites):
+    def __init__(self, maze: list[list[str]], sprites: Sprites):
         self.maze = maze
-        self.entity: List[Entity] = []
+        self.entity: list[Entity] = []
         w_x, w_y = pygame.display.get_window_size()
         self.start = (
             w_x / 2 - len(self.maze[0]) / 2 * 20,
