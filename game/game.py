@@ -101,7 +101,6 @@ class Game:
             for p in dying
         ):
             return True
-        print("fin de mort la")
         for p in dying:
             p.death_start = None
         if any(p.live > 0 for p in dying):
@@ -464,7 +463,11 @@ class Game:
         for ent in self.entity:
             if hide_ghosts and isinstance(ent, Ghost):
                 continue
-            if isinstance(ent, Pacman) and ent.live <= 0:
+            if (
+                isinstance(ent, Pacman)
+                and ent.live <= 0
+                and not ent.death_start
+            ):
                 continue
             ent.draw(self.surface)
         if not self.wait:
