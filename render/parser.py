@@ -20,6 +20,8 @@ class Parser:
     def __init__(self, file: str) -> None:
         try:
             with open(file) as f:
+                if f.name[-5:] != ".json":
+                    raise ValueError("Configuration file must be a json file")
                 self.info = Info(**json5.load(f))
         except (
             ValidationError,
