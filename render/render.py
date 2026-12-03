@@ -130,14 +130,14 @@ class Render:
     def on_exec(self) -> None:
         self.start()
         while self.run:
-            for event in pygame.event.get():
-                self.on_event(event)
-            self.surface.fill("black")
             try:
+                for event in pygame.event.get():
+                    self.on_event(event)
                 self.on_loop()
             except GameError as e:
                 print(e)
                 return
+            self.surface.fill("black")
             self.on_render()
             pygame.display.update()
 

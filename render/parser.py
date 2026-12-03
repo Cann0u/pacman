@@ -21,7 +21,13 @@ class Parser:
         try:
             with open(file) as f:
                 self.info = Info(**json5.load(f))
-        except (ValidationError, ValueError, FileNotFoundError) as e:
+        except (
+            ValidationError,
+            ValueError,
+            FileNotFoundError,
+            TypeError,
+            OSError,
+        ) as e:
             self.info = Info(
                 level=[Level(width=20, height=20) for _ in range(10)]
             )
@@ -89,7 +95,7 @@ class Info(BaseModel):
     points_per_super_pacgum: int = Field(ge=5, le=5000, default=50)
     points_per_ghost: int = Field(ge=1, le=10000, default=200)
     seed: int = Field(default=42)
-    level_max_time: int = Field(ge=1, le=360, default=90)
+    level_max_time: int = Field(ge=1, le=360, default=180)
 
     @classmethod
     def __field_info(
