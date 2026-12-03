@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import pygame
 
-from .entity import Entity
-from .algo import Algo
 from render.sprites import Sprites
+
+from .algo import Algo
+from .entity import Entity
 
 DIRECTION_TO_MOOVE = {
     "up": (0, -2),

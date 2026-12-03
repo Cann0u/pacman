@@ -1,8 +1,10 @@
+import json5
 import pygame
-import json
-from game.game import Game, End
+
+from game.game import End, Game, GameError
+
+from .menu import Button, Image, Menu, Text
 from .parser import Parser
-from .menu import Menu, Button, Image, Text
 from .sprites import Sprites
 
 
@@ -59,18 +61,28 @@ class Render:
         self.state.add_text(Text("HIGHSCORE :", 13, 50))
         try:
             with open(self.parser.info.highscore_filename) as file:
-                dict = json.load(file)
+                dict = json5.load(file)
                 for i, user in enumerate(dict["hi_score"]):
-                    self.state.add_text(
-                        Text(
-                            f"{user} : {dict['hi_score'][user]}",
-                            20 + 7 * i,
-                            50,
-                        )
-                    )
-        except Exception as e:
-            print(e)
 
+                    if user['scores'] < 0:
+                        self.state.add_text(
+                            Text(
+                                f" {user['name']} : ERROR",
+                                20 + 7 * i,
+                                50,
+                            )
+                        )
+
+                    else:
+                        self.state.add_text(
+                            Text(
+                                f"{user['name']} : {user['scores']}",
+                                20 + 7 * i,
+                                50,
+                            )
+                        )
+        except (FileNotFoundError, PermissionError, ValueError, KeyError) as e:
+            print(e)
         self.state.add_button(Button("BACK", 90, 50, self.start))
 
     def info(self) -> None:
@@ -129,10 +141,14 @@ class Render:
     def on_exec(self) -> None:
         self.start()
         while self.run:
-            for event in pygame.event.get():
-                self.on_event(event)
+            try:
+                for event in pygame.event.get():
+                    self.on_event(event)
+                self.on_loop()
+            except GameError as e:
+                print(e)
+                return
             self.surface.fill("black")
-            self.on_loop()
             self.on_render()
             pygame.display.update()
 

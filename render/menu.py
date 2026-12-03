@@ -1,5 +1,6 @@
+from collections.abc import Callable
+
 import pygame
-from typing import Callable
 
 
 class Image:
@@ -43,7 +44,7 @@ class Text:
         w_x, w_y = pygame.display.get_window_size()
         lenght, height = font.size(self.text)
         if self.focus:
-            f_lenght, f_height = font.size("> ")
+            f_lenght, _f_height = font.size("> ")
             surface.blit(
                 font.render("> " + self.text, False, "white"),
                 (
@@ -77,7 +78,7 @@ class Button:
         w_x, w_y = pygame.display.get_window_size()
         lenght, height = font.size(self.text)
         if self.focus:
-            f_lenght, f_height = font.size("> ")
+            f_lenght, _f_height = font.size("> ")
             surface.blit(
                 font.render("> " + self.text, False, "white"),
                 (
