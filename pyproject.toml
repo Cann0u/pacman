@@ -25,5 +25,9 @@ ignore_missing_imports = true
 module = "pygame.*"
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = "json5.*"
+ignore_missing_imports = true
+
 [tool.pydantic-mypy]
 init_typed = true
