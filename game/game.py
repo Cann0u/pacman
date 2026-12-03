@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 from dataclasses import asdict
 
-import json5
+import json
 import mazegen
 import pygame
 
@@ -62,8 +62,11 @@ class Game:
         paused_for = pygame.time.get_ticks() - self.pause_start
         self.start_time += paused_for
         for ent in self.entity:
-            if isinstance(ent, Pacman) and ent.death_start is not None:
-                ent.death_start += paused_for
+            if isinstance(ent, Pacman):
+                if ent.frightened_start is not None:
+                    ent.frightened_start += paused_for
+                if ent.death_start is not None:
+                    ent.death_start += paused_for
 
     def add_entity(self, entity: Entity | list[Entity]) -> None:
         if isinstance(entity, list):
@@ -506,7 +509,7 @@ class End:
             path = Path(self.hi_score)
             path.parent.mkdir(parents=True, exist_ok=True)
             with open(self.hi_score, "r") as file:
-                tmp_dict = json5.load(file)
+                tmp_dict = json.load(file)
             if tmp_dict != {}:
                 self.d_score = [Player(**i) for i in tmp_dict.get("hi_score")]
                 self.d_score = list(
@@ -515,13 +518,7 @@ class End:
                         key=lambda item: item.scores,
                     )
                 )
-        except (
-            FileNotFoundError,
-            PermissionError,
-            ValueError,
-            KeyError,
-            TypeError,
-        ):
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
             self.d_score = []
 
     def loop(self) -> None: ...
@@ -544,7 +541,7 @@ class End:
                 if len(self.d_score) > 10:
                     self.d_score = self.d_score[:10]
                 with open(self.hi_score, "w") as file:
-                    json5.dump(
+                    json.dump(
                         {
                             "hi_score": [
                                 asdict(player) for player in self.d_score
