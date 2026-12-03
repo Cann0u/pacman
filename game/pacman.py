@@ -36,6 +36,7 @@ class Pacman(Entity):
         self.cheat = False
         self.facing = "right"
         self.death_start: int | None = None
+        self.dead = False
         self.surface.topleft = (int(self.coord[0]), int(self.coord[1]))
         self.sprites = sprites
 

@@ -82,7 +82,7 @@ class Game:
                 self.pause = True
                 self.pause_start = pygame.time.get_ticks()
         for i, ent in enumerate(self.entity):
-            if isinstance(ent, Pacman):
+            if isinstance(ent, Pacman) and ent.live > 0:
                 entity = self.entity.copy()
                 entity.pop(i)
                 ent.event(event, entity)
@@ -101,6 +101,7 @@ class Game:
             for p in dying
         ):
             return True
+        print("fin de mort la")
         for p in dying:
             p.death_start = None
         if any(p.live > 0 for p in dying):
@@ -115,9 +116,7 @@ class Game:
         return count
 
     def loop(self) -> None:
-        if self.end or self.pause or self.wait:
-            return
-        if self.update_death():
+        if self.end or self.pause or self.wait or self.update_death():
             return
         if (pygame.time.get_ticks() - self.start_time) // 1000 > self.time:
             for ent in self.entity:
@@ -140,12 +139,19 @@ class Game:
             entity.pop(i)
             should_move = True
 
-            if isinstance(ent, Pacman):
-                ent.check_entity(entity)
+            if isinstance(ent, Pacman) and ent.live > 0:
+                near_ent = []
+                for chunk in entity:
+                    if (
+                        -60 <= chunk.coord[0] - ent.coord[0] <= 60
+                        or -60 <= chunk.coord[1] - ent.coord[1] <= 60
+                    ):
+                        near_ent.append(chunk)
+                ent.check_entity(near_ent)
                 e_x, e_y = ent.coord
                 s_x, s_y = self.map.start
                 ent.pos = int((e_x - s_x) // 20), int((e_y - s_y) // 20)
-                ent.check_next(entity)
+                ent.check_next(near_ent)
 
                 if ent.hit_ghost:
                     ent.hit_ghost = False
@@ -211,7 +217,14 @@ class Game:
                         ]
                         ent.update_target(pacman_ent.pos, pacman_dir, ghosts)
 
-                collapse = ent.check_collapse(entity)
+                near_ent = []
+                for chunk in entity:
+                    if (
+                        -60 <= chunk.coord[0] - ent.coord[0] <= 60
+                        or -60 <= chunk.coord[1] - ent.coord[1] <= 60
+                    ):
+                        near_ent.append(chunk)
+                collapse = ent.check_collapse(near_ent)
                 skip = False
                 for touch in collapse:
                     if isinstance(touch, Wall):
@@ -220,7 +233,7 @@ class Game:
                     continue
 
                 ent.move_accumulator += ent.speed
-                should_move = ent.move_accumulator >= 1
+                # should_move = ent.move_accumulator >= 1
                 while ent.move_accumulator >= 1:
                     e_x, e_y = ent.coord
                     s_x, s_y = self.map.start
@@ -247,7 +260,7 @@ class Game:
 
         if pacgum == 0:
             pacman = []
-            while self.entity != []:
+            while not self.entity == []:
                 ent = self.entity.pop()
                 if isinstance(ent, Pacman):
                     pacman.append(ent)
@@ -259,8 +272,9 @@ class Game:
             self.generate_level(pacman)
             self.start_time = pygame.time.get_ticks()
 
+    @staticmethod
     def closest_valid(
-        self, valid: list[tuple[int, int]], target: tuple[int, int]
+        valid: list[tuple[int, int]], target: tuple[int, int]
     ) -> tuple[int, int]:
         t_x, t_y = target
         best = min(
@@ -422,7 +436,7 @@ class Game:
         self.start_time = pygame.time.get_ticks()
         c_x, c_y = self.map.start
         for ent in self.entity:
-            if isinstance(ent, Pacman):
+            if isinstance(ent, Pacman) and ent.live > 0:
                 x, y = ent.spawn
                 ent.pos = x, y
                 ent.coord = x * 20 + c_x + 2, y * 20 + c_y + 2
@@ -449,6 +463,8 @@ class Game:
         )
         for ent in self.entity:
             if hide_ghosts and isinstance(ent, Ghost):
+                continue
+            if isinstance(ent, Pacman) and ent.live <= 0:
                 continue
             ent.draw(self.surface)
         if not self.wait:
@@ -487,9 +503,9 @@ class End:
             path = Path(self.hi_score)
             path.parent.mkdir(parents=True, exist_ok=True)
             with open(self.hi_score, "r") as file:
-                self.d_score = json5.load(file)
-            if self.d_score != {}:
-                self.d_score = [Player(**i) for i in self.d_score["hi_score"]]
+                tmp_dict = json5.load(file)
+            if tmp_dict != {}:
+                self.d_score = [Player(**i) for i in tmp_dict.get("hi_score")]
                 self.d_score = list(
                     sorted(
                         self.d_score,
@@ -514,7 +530,7 @@ class End:
                     self.d_score.append(self.player)
                 else:
                     self.player.name = "duo " + self.player.name
-                    self.d_score.append()
+                    self.d_score.append(self.player)
                 self.d_score = list(
                     sorted(
                         self.d_score,
