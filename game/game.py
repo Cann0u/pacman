@@ -421,7 +421,6 @@ class Game:
                     )
                 )
         else:
-            print("ancien pacman")
             for i, pac in enumerate(pacman):
                 pac.spawn = (
                     (
