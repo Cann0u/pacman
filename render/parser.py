@@ -1,3 +1,5 @@
+"""Configuration file parsing and Pydantic validation models for Pac-Man."""
+
 from typing import Any
 from dataclasses import dataclass
 import json5
@@ -13,11 +15,20 @@ from pydantic.fields import FieldInfo
 
 
 class ParsingError(Exception):
+    """Exception raised when configuration parsing fails."""
+
     ...
 
 
 class Parser:
+    """Load and validate the game configuration from a JSON file."""
+
     def __init__(self, file: str) -> None:
+        """Initialize the parser and load configuration with default fallback.
+
+        Args:
+            file: Path to the JSON configuration file.
+        """
         try:
             with open(file) as f:
                 if f.name[-5:] != ".json":
@@ -38,11 +49,15 @@ class Parser:
 
 @dataclass(order=True)
 class Player:
+    """Represent a player highscore entry."""
+
     name: str = ""
     scores: int = 0
 
 
 class Level(BaseModel):
+    """Validate maze dimensions for a single game level."""
+
     width: int = Field(le=35, ge=11, default=21)
     height: int = Field(le=24, ge=11, default=21)
 
@@ -50,12 +65,28 @@ class Level(BaseModel):
     def __field_info(
         cls: type[BaseModel], info: ValidationInfo
     ) -> FieldInfo | None:
+        """Return the Pydantic FieldInfo for the field being validated.
+
+        Args:
+            info: Validation context containing the field name.
+
+        Returns:
+            The corresponding FieldInfo instance, or None if unavailable.
+        """
         if info.field_name is None:
             return None
         return cls.model_fields.get(info.field_name)
 
     @staticmethod
     def __field_fork(field_info: FieldInfo) -> str:
+        """Format the lower and upper bound constraints of a field.
+
+        Args:
+            field_info: Field metadata object to inspect.
+
+        Returns:
+            Human-readable string describing the field's valid range.
+        """
         s = ""
         for meta in field_info.metadata:
             if getattr(meta, "ge", None):
@@ -72,6 +103,16 @@ class Level(BaseModel):
         handler: ValidatorFunctionWrapHandler,
         info: ValidationInfo,
     ) -> Any:
+        """Fall back to the field default when validation fails.
+
+        Args:
+            v: Raw input value to validate.
+            handler: Inner Pydantic validation handler.
+            info: Validation context for the current field.
+
+        Returns:
+            The validated value, or the field's default on error.
+        """
         try:
             return handler(v)
         except (ValueError, ValidationError):
@@ -89,6 +130,8 @@ class Level(BaseModel):
 
 
 class Info(BaseModel):
+    """Validate global game configuration parameters."""
+
     highscore_filename: str = Field(default="score/score.json")
     level: list[Level] = Field(min_length=10)
     lives: int = Field(le=10, ge=1, default=3)
@@ -103,12 +146,28 @@ class Info(BaseModel):
     def __field_info(
         cls: type[BaseModel], info: ValidationInfo
     ) -> FieldInfo | None:
+        """Return the Pydantic FieldInfo for the field being validated.
+
+        Args:
+            info: Validation context containing the field name.
+
+        Returns:
+            The corresponding FieldInfo instance, or None if unavailable.
+        """
         if info.field_name is None:
             return None
         return cls.model_fields.get(info.field_name)
 
     @staticmethod
     def __field_fork(field_info: FieldInfo) -> str:
+        """Format the lower and upper bound constraints of a field.
+
+        Args:
+            field_info: Field metadata object to inspect.
+
+        Returns:
+            Human-readable string describing the field's valid range.
+        """
         s = ""
         for meta in field_info.metadata:
             if getattr(meta, "ge", None):
@@ -125,6 +184,16 @@ class Info(BaseModel):
         handler: ValidatorFunctionWrapHandler,
         info: ValidationInfo,
     ) -> Any:
+        """Pad short level lists and fall back to defaults on validation error.
+
+        Args:
+            v: Raw input value to validate.
+            handler: Inner Pydantic validation handler.
+            info: Validation context for the current field.
+
+        Returns:
+            The validated value, padded level list, or field default on error.
+        """
         try:
             if info.field_name == "level" and len(v) < 10:
                 print(

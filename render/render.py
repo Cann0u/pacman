@@ -1,3 +1,5 @@
+"""Rendering and main application loop for the Pac-Man game."""
+
 import json5
 import pygame
 
@@ -9,7 +11,14 @@ from .sprites import Sprites
 
 
 class Render:
+    """Manage the pygame window, state transitions, and main game loop."""
+
     def __init__(self, file: str) -> None:
+        """Initialize pygame, display surface, assets, and initial menu.
+
+        Args:
+            file: Path to the JSON configuration file.
+        """
         pygame.init()
         info = pygame.display.Info()
         self.surface = pygame.display.set_mode(
@@ -30,28 +39,38 @@ class Render:
         self.clock = pygame.time.Clock()
 
     def on_event(self, event: pygame.event.Event) -> None:
+        """Handle a pygame event and forward it to the active state.
+
+        Args:
+            event: The pygame event to process.
+        """
         if event.type == pygame.QUIT:
             self.run = False
         self.state.event(event)
 
     def on_render(self) -> None:
+        """Draw the active state and cap the frame rate to 60 FPS."""
         self.state.draw()
         self.clock.tick(60)
 
     def launch1(self) -> None:
+        """Start a new single-player game."""
         self.state = Game(
             1, True, self.surface, self.font, self.parser.info, self.sprites
         )
 
     def launch2(self) -> None:
+        """Start a new two-player game."""
         self.state = Game(
             2, True, self.surface, self.font, self.parser.info, self.sprites
         )
 
     def skip(self) -> None:
+        """Do nothing; placeholder callback."""
         pass
 
     def highscore(self) -> None:
+        """Display the highscore menu loaded from the highscore file."""
         self.state = Menu(
             True,
             self.surface,
@@ -63,6 +82,10 @@ class Render:
             with open(self.parser.info.highscore_filename) as file:
                 dict = json5.load(file)
                 for i, user in enumerate(dict["hi_score"]):
+                    try:
+                        user["scores"] = int(user["scores"])
+                    except ValueError as e:
+                        print(f"Unexpected value got {user['scores']} expect a number")
                     if user["scores"] < 0:
                         self.state.add_text(
                             Text(
@@ -85,6 +108,7 @@ class Render:
         self.state.add_button(Button("BACK", 90, 50, self.start))
 
     def info(self) -> None:
+        """Display the controls and game rules screen."""
         self.state = Menu(True, self.surface, self.font, None)
         texts = [
             "Welcome to pacman.",
@@ -107,6 +131,7 @@ class Render:
         self.state.add_button(Button("BACK", 90, 50, self.start))
 
     def start(self) -> None:
+        """Build and display the main menu."""
         self.state = Menu(
             True,
             self.surface,
@@ -123,6 +148,7 @@ class Render:
         )
 
     def on_loop(self) -> None:
+        """Update the active state and handle state transitions."""
         self.state.loop()
         if self.state.end:
             if isinstance(self.state, Game):
@@ -138,6 +164,7 @@ class Render:
                 return
 
     def on_exec(self) -> None:
+        """Run the main application loop until exit or fatal GameError."""
         self.start()
         while self.run:
             try:
@@ -152,4 +179,5 @@ class Render:
             pygame.display.update()
 
     def quit(self) -> None:
+        """Stop the main application loop."""
         self.run = False

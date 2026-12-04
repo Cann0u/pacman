@@ -1,3 +1,5 @@
+"""Sprite sheet, tileset slicing, and animation helpers for Pac-Man."""
+
 from pathlib import Path
 
 import pygame
@@ -48,17 +50,33 @@ DEATH_TOTAL_MS = (
 
 
 class Sprites:
+    """Load, slice, cache, and animate sprites from the game asset sheets."""
+
     def __init__(
         self,
         sheet_path: Path = ASSETS / "spritesheet.png",
         tileset_path: Path = ASSETS / "tileset.png",
     ) -> None:
+        """Load the sprite sheet and tileset and initialize the surface cache.
+
+        Args:
+            sheet_path: Path to the character sprite sheet image.
+            tileset_path: Path to the maze tileset image.
+        """
         self._sheet = self._load(sheet_path)
         self._tileset = self._load(tileset_path)
         self._cache: dict[tuple[object, ...], pygame.surface.Surface] = {}
 
     @staticmethod
     def _load(path: Path) -> pygame.surface.Surface | None:
+        """Load an image from disk and set black as its transparent colorkey.
+
+        Args:
+            path: Path to the image file.
+
+        Returns:
+            Loaded pygame surface, or None if the file could not be loaded.
+        """
         try:
             img = pygame.image.load(str(path)).convert()
         except (pygame.error, FileNotFoundError) as e:
@@ -68,15 +86,24 @@ class Sprites:
         return img
 
     def available(self) -> bool:
+        """Return whether the character sprite sheet was loaded."""
         return self._sheet is not None
 
     def tiles_available(self) -> bool:
+        """Return whether the maze tileset was loaded."""
         return self._tileset is not None
 
     @staticmethod
     def _recolor(
         sprite: pygame.surface.Surface, old: Color, new: Color
     ) -> None:
+        """Replace every pixel matching ``old`` color with ``new`` in place.
+
+        Args:
+            sprite: Target surface to recolor.
+            old: RGB color to replace.
+            new: Replacement RGB color.
+        """
         for x in range(sprite.get_width()):
             for y in range(sprite.get_height()):
                 if tuple(sprite.get_at((x, y)))[:3] == old:
@@ -84,6 +111,16 @@ class Sprites:
 
     @staticmethod
     def direction_from_move(move: tuple[int, int], default: str) -> str:
+        """Convert a movement vector into a cardinal direction name.
+
+        Args:
+            move: Movement delta ``(dx, dy)``.
+            default: Direction returned when ``move`` is ``(0, 0)``.
+
+        Returns:
+            One of ``"right"``, ``"left"``, ``"down"``, ``"up"``, or
+            ``default``.
+        """
         dx, dy = move
         if dx > 0:
             return "right"
@@ -98,6 +135,17 @@ class Sprites:
     def _character(
         self, col: int, row: int, size: int = CELL, recolor: Recolor = None
     ) -> pygame.surface.Surface:
+        """Extract, optionally recolor and scale, and cache a character sprite.
+
+        Args:
+            col: Column index on the sprite sheet.
+            row: Row index on the sprite sheet.
+            size: Output square dimension in pixels.
+            recolor: Optional ``(old_color, new_color)`` replacement pair.
+
+        Returns:
+            Cached pygame surface for the requested character frame.
+        """
         key = ("char", col, row, size, recolor)
         if key not in self._cache:
             if self._sheet is None:
@@ -119,6 +167,17 @@ class Sprites:
     def pacman_frame(
         self, direction: str, moving: bool, player: int = 1
     ) -> pygame.surface.Surface:
+        """Return the current animated sprite frame for Pac-Man.
+
+        Args:
+            direction: Facing direction (``"right"``, ``"left"``, ``"up"``,
+                or ``"down"``).
+            moving: Whether Pac-Man is currently moving.
+            player: Player number (player 2 is recolored cyan).
+
+        Returns:
+            Pygame surface for the current Pac-Man animation frame.
+        """
         if moving:
             step = (pygame.time.get_ticks() // PACMAN_FRAME_MS) % len(
                 PACMAN_CYCLE
@@ -137,6 +196,18 @@ class Sprites:
         flash: bool,
         ate: bool,
     ) -> pygame.surface.Surface:
+        """Return the current animated sprite frame for a ghost.
+
+        Args:
+            ghost: Ghost identifier (1 to 4).
+            direction: Current movement direction.
+            frightened: Whether the ghost is in frightened mode.
+            flash: Whether the frightened ghost should flash white.
+            ate: Whether the ghost has been eaten (eyes only).
+
+        Returns:
+            Pygame surface for the current ghost animation frame.
+        """
         t = pygame.time.get_ticks()
         anim = (t // GHOST_FRAME_MS) % 2
         if ate:
@@ -151,15 +222,33 @@ class Sprites:
 
     @staticmethod
     def death_duration() -> int:
+        """Return the total duration of the death animation in milliseconds."""
         return DEATH_TOTAL_MS
 
     @staticmethod
     def death_hides_ghosts(elapsed: int) -> bool:
+        """Return whether ghosts should be hidden during the death animation.
+
+        Args:
+            elapsed: Milliseconds elapsed since death started.
+
+        Returns:
+            True once the initial freeze phase has passed.
+        """
         return elapsed >= DEATH_FREEZE_MS
 
     def _death_sprite(
         self, col: int, recolor: Recolor = None
     ) -> pygame.surface.Surface:
+        """Extract, optionally recolor, and cache a Pac-Man death frame.
+
+        Args:
+            col: Column index on the sprite sheet for the death frame.
+            recolor: Optional ``(old_color, new_color)`` replacement pair.
+
+        Returns:
+            Cached pygame surface for the death animation frame.
+        """
         key = ("death", col, recolor)
         if key not in self._cache:
             if self._sheet is None:
@@ -180,6 +269,17 @@ class Sprites:
     def pacman_death_frame(
         self, elapsed: int, direction: str, player: int = 1
     ) -> pygame.surface.Surface | None:
+        """Return the Pac-Man death frame for the given elapsed time.
+
+        Args:
+            elapsed: Milliseconds elapsed since death started.
+            direction: Facing direction used during the initial freeze.
+            player: Player number (player 2 is recolored cyan).
+
+        Returns:
+            Pygame surface for the current death frame, or None during the
+            final blank pause.
+        """
         if elapsed < DEATH_FREEZE_MS:
             return self.pacman_frame(direction, False, player)
         index = (elapsed - DEATH_FREEZE_MS) // DEATH_FRAME_MS
@@ -191,6 +291,16 @@ class Sprites:
     def tile(
         self, col: int, row: int, size: int = TILE
     ) -> pygame.surface.Surface:
+        """Extract, optionally scale, and cache a tile from the tileset.
+
+        Args:
+            col: Tile column index.
+            row: Tile row index.
+            size: Output square dimension in pixels.
+
+        Returns:
+            Cached pygame surface for the requested tile.
+        """
         key = ("tile", col, row, size)
         if key not in self._cache:
             if self._tileset is None:
@@ -209,9 +319,11 @@ class Sprites:
         return self._cache[key]
 
     def pacgum_sprite(self) -> pygame.surface.Surface:
+        """Return the scaled sprite for a standard pacgum pellet."""
         return self.tile(*PELLET_TILE, size=16)
 
     def super_pacgum_sprite(self) -> pygame.surface.Surface | None:
+        """Return the blinking sprite for a super-pacgum, or None when off."""
         if (pygame.time.get_ticks() // SUPER_BLINK_MS) % 2:
             return None
         return self.tile(*SUPER_PELLET_TILE, size=12)
@@ -227,6 +339,21 @@ class Sprites:
         dl: bool,
         dr: bool,
     ) -> set[tuple[int, int]]:
+        """Compute logical pixel coordinates for a wall cell's outline.
+
+        Args:
+            up: Whether the cell above is a wall.
+            down: Whether the cell below is a wall.
+            left: Whether the cell to the left is a wall.
+            right: Whether the cell to the right is a wall.
+            ul: Whether the upper-left diagonal cell is a wall.
+            ur: Whether the upper-right diagonal cell is a wall.
+            dl: Whether the lower-left diagonal cell is a wall.
+            dr: Whether the lower-right diagonal cell is a wall.
+
+        Returns:
+            Set of ``(x, y)`` logical coordinates to fill.
+        """
         px: set[tuple[int, int]] = set()
         a, b, end = LINE_A, LINE_B, LOGICAL - 1
 
@@ -273,6 +400,21 @@ class Sprites:
         down_left: bool,
         down_right: bool,
     ) -> pygame.surface.Surface:
+        """Build and cache a procedural wall sprite based on neighbor flags.
+
+        Args:
+            up: Whether the cell above is a wall.
+            down: Whether the cell below is a wall.
+            left: Whether the cell to the left is a wall.
+            right: Whether the cell to the right is a wall.
+            up_left: Whether the upper-left diagonal cell is a wall.
+            up_right: Whether the upper-right diagonal cell is a wall.
+            down_left: Whether the lower-left diagonal cell is a wall.
+            down_right: Whether the lower-right diagonal cell is a wall.
+
+        Returns:
+            Cached pygame surface representing the connected wall cell.
+        """
         flags = (
             up,
             down,
