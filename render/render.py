@@ -63,8 +63,7 @@ class Render:
             with open(self.parser.info.highscore_filename) as file:
                 dict = json5.load(file)
                 for i, user in enumerate(dict["hi_score"]):
-
-                    if user['scores'] < 0:
+                    if user["scores"] < 0:
                         self.state.add_text(
                             Text(
                                 f" {user['name']} : ERROR",

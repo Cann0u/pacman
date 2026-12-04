@@ -46,7 +46,10 @@ class Game:
         self.info = info
         self.sprites = sprites
         self.level = 0
-        self.generate_level(seed=self.info.seed)
+        try:
+            self.generate_level(seed=self.info.seed)
+        except ValueError as e:
+            print(e)
         self.time = self.info.level_max_time
         self.start_time = pygame.time.get_ticks()
         self.end: str | None = None
@@ -79,6 +82,9 @@ class Game:
             self.menu.event(event)
             return
         if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_n:
+                self.next_level()
+                return
             if self.wait:
                 self.wait = False
             if event.key == pygame.K_ESCAPE:
@@ -116,6 +122,24 @@ class Game:
             if isinstance(ent, Pacman) and ent.live <= 0:
                 count += 1
         return count
+
+    def next_level(self) -> None:
+        pacman = []
+        while not self.entity == []:
+            ent = self.entity.pop()
+            if isinstance(ent, Pacman):
+                pacman.append(ent)
+        self.entity += pacman
+        self.level += 1
+        if self.level == len(self.info.level):
+            self.end = "win"
+            return
+        try:
+            self.generate_level(seed=self.info.seed, pacman=pacman)
+        except ValueError as e:
+            print(e)
+        self.start_time = pygame.time.get_ticks()
+        self.wait = True
 
     def loop(self) -> None:
         if self.end or self.pause or self.wait or self.update_death():
@@ -235,7 +259,6 @@ class Game:
                     continue
 
                 ent.move_accumulator += ent.speed
-                # should_move = ent.move_accumulator >= 1
                 while ent.move_accumulator >= 1:
                     e_x, e_y = ent.coord
                     s_x, s_y = self.map.start
@@ -261,18 +284,7 @@ class Game:
                 ent.moove_on()
 
         if pacgum == 0:
-            pacman = []
-            while not self.entity == []:
-                ent = self.entity.pop()
-                if isinstance(ent, Pacman):
-                    pacman.append(ent)
-            self.entity += pacman
-            self.level += 1
-            if self.level == len(self.info.level):
-                self.end = "win"
-                return
-            self.generate_level(pacman)
-            self.start_time = pygame.time.get_ticks()
+            self.next_level()
 
     @staticmethod
     def closest_valid(
@@ -352,7 +364,21 @@ class Game:
                     )
                 )
         else:
-            for pac in pacman:
+            print("ancien pacman")
+            for i, pac in enumerate(pacman):
+                pac.spawn = (
+                    (
+                        self.info.level[self.level].width
+                        if self.info.level[self.level].width % 2 == 1
+                        else self.info.level[self.level].width + 1
+                    ),
+                    (
+                        (self.info.level[self.level].height + i * 2)
+                        if (self.info.level[self.level].height + i * 2) % 2
+                        == 1
+                        else (self.info.level[self.level].height + i * 2) - 1
+                    ),
+                )
                 x, y = pac.spawn
                 pac.pos = x, y
                 c_x, c_y = self.map.start
@@ -402,9 +428,9 @@ class Game:
                 ghost.algo = Algo(self.map)
                 self.add_entity(ghost)
 
-        if self.info.pacgum > len(valid):
-            raise ValueError("To many PacGum")
         for i in range(self.info.pacgum):
+            if i > len(valid):
+                raise ValueError("To many PacGum")
             idc = random.randint(0, len(valid) - 1)
             m_x, m_y = self.map.start
             v_x, v_y = valid[idc]
@@ -425,10 +451,10 @@ class Game:
         for i, line in enumerate(self.maze.maze):
             for j, col in enumerate(line):
                 if col == "*" and (
-                    self.maze.maze[i - 1][j] == "*"
-                    or self.maze.maze[i + 1][j] == "*"
-                    or self.maze.maze[i][j - 1] == "*"
-                    or self.maze.maze[i][j + 1] == "*"
+                    self.maze.maze[i - 1][j] in ["*", "p"]
+                    or self.maze.maze[i + 1][j] in ["*", "p"]
+                    or self.maze.maze[i][j - 1] in ["*", "p"]
+                    or self.maze.maze[i][j + 1] in ["*", "p"]
                 ):
                     valid.append((j, i))
         return valid
@@ -505,6 +531,7 @@ class End:
         self.letter = 0
         self.player_num = state.player
         self.hi_score = state.info.highscore_filename
+        self.d_score = []
         try:
             path = Path(self.hi_score)
             path.parent.mkdir(parents=True, exist_ok=True)
