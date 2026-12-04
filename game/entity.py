@@ -76,7 +76,7 @@ class Entity:
         return touch
 
     def moove_on(self) -> None:
-        """Advance pixel coordinates by ``moove`` and update the hitbox rect."""
+        """Advance pixel coordinates by `moove` and update the hitbox rect."""
         p_x, p_y = self.coord
         d_x, d_y = self.moove
         if p_x + d_x < 0:

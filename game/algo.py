@@ -121,7 +121,7 @@ class Algo:
     def _shortest_path(
         self, start: tuple[int, int], goal: tuple[int, int]
     ) -> list[tuple[int, int]]:
-        """Find the shortest BFS path to ``goal`` or the closest reachable cell.
+        """Find the shortest path to ``goal`` or the closest reachable cell.
 
         Args:
             start: Starting grid coordinates ``(x, y)``.

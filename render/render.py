@@ -85,7 +85,9 @@ class Render:
                     try:
                         user["scores"] = int(user["scores"])
                     except ValueError as e:
-                        print(f"Unexpected value got {user['scores']} expect a number")
+                        print(
+                            f"Unexpected value {e}"
+                        )
                     if user["scores"] < 0:
                         self.state.add_text(
                             Text(
