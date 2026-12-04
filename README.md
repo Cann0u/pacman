@@ -127,7 +127,7 @@ All keys are optional **except `level`** (see below). Unknown keys are ignored.
 | `points_per_super_pacgum` | int | `50` | 5 – 5000 | Score for a super-pacgum (Y). |
 | `points_per_ghost` | int | `200` | 1 – 10000 | Base score for an eaten ghost (Z). |
 | `seed` | int | `42` | any int | Seed of the first level's maze. |
-| `level_max_time` | int (s) | `90` | 1 – 360 | Time limit per level. |
+| `level_max_time` | int (s) | `180` | 1 – 360 | Time limit per level. |
 
 **Fault handling** (implemented with `pydantic` in `render/parser.py`):
 
