@@ -1,3 +1,5 @@
+"""Define the Pacman player entity, input handling, collisions, and HUD."""
+
 import pygame
 
 from render.sprites import Sprites
@@ -7,6 +9,8 @@ from .map import Wall
 
 
 class Pacman(Entity):
+    """Represent a Pac-Man player with movement, collisions, and rendering."""
+
     def __init__(
         self,
         pos: tuple[int, int],
@@ -19,6 +23,19 @@ class Pacman(Entity):
         score: int,
         sprites: Sprites,
     ) -> None:
+        """Initialize a Pac-Man player with its state, HUD font, and sprites.
+
+        Args:
+            pos: Initial position on the maze grid.
+            moove: Initial movement vector.
+            coord: Origin coordinates of the maze in pixels.
+            player: Player number (1 or 2).
+            font: Pygame font used to render lives and score.
+            hitbox: Dimensions of the collision box.
+            live: Initial number of lives.
+            score: Initial player score.
+            sprites: Sprite manager used for rendering.
+        """
         super().__init__(pos, moove, coord, hitbox, speed=1)
         self.player = player
         self.score = score
@@ -41,6 +58,11 @@ class Pacman(Entity):
         self.sprites = sprites
 
     def eat_pacgum(self, map: list[list[str]]) -> None:
+        """Mark the current tile as empty if it contains a pac-gum.
+
+        Args:
+            map: 2D grid representing the maze tiles.
+        """
         s_x, s_y = self.pos
         if map[s_x][s_y] == "p":
             map[s_x][s_y] = "*"
@@ -48,6 +70,12 @@ class Pacman(Entity):
     def event(
         self, event: pygame.event.Event, entity: list[Entity] | None = None
     ) -> None:
+        """Process keyboard events for movement, cheat mode, and extra lives.
+
+        Args:
+            event: Pygame event to process.
+            entity: Optional list of entities used to check wall collisions.
+        """
         if entity is None:
             entity = []
         if event.type == pygame.KEYDOWN:
@@ -127,6 +155,11 @@ class Pacman(Entity):
                         self.next = (0, -2)
 
     def check_next(self, entity: list[Entity]) -> None:
+        """Apply the queued movement direction if the path is not blocked.
+
+        Args:
+            entity: List of nearby entities to test for collisions.
+        """
         m_x, m_y = self.moove
         prev = m_x, m_y
         m_x, m_y = self.next
@@ -139,6 +172,11 @@ class Pacman(Entity):
                     self.moove = prev
 
     def check_entity(self, entity: list[Entity]) -> None:
+        """Resolve collisions with pac-gums, ghosts, walls, and other players.
+
+        Args:
+            entity: List of nearby entities to check for collisions.
+        """
         ents = self.check_collapse(entity)
         from .ghosts import Ghost
         from .pacgum import PacGum, SuperPacGum
@@ -167,6 +205,11 @@ class Pacman(Entity):
                 self.moove = 0, 0
 
     def draw(self, surface: pygame.surface.Surface) -> None:
+        """Draw Pac-Man, its death animation if active, and the player HUD.
+
+        Args:
+            surface: Pygame surface to render onto.
+        """
         if self.live <= 0 and self.death_start is None:
             return
         if self.sprites.available():

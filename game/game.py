@@ -1,3 +1,5 @@
+"""Core game loop, level generation, and end-screen score handling."""
+
 import random
 from pathlib import Path
 from typing import Any
@@ -20,19 +22,33 @@ from .pacman import Pacman
 
 
 class GameError(Exception):
+    """Exception raised when a fatal error occurs during game setup."""
+
     ...
 
 
 class Game:
+    """Manage active gameplay, levels, entities, timers, and pause state."""
+
     def __init__(
-        self,
-        player: int,
-        activate: bool,
-        surface: pygame.surface.Surface,
-        font: pygame.font.Font,
-        info: Any,
-        sprites: Sprites,
+            self,
+            player: int,
+            activate: bool,
+            surface: pygame.surface.Surface,
+            font: pygame.font.Font,
+            info: Any,
+            sprites: Sprites,
     ) -> None:
+        """Initialize a new game session and generate the first level.
+
+        Args:
+            player: Number of players (1 or 2).
+            activate: Whether the game state is initially active.
+            surface: Target pygame surface for rendering.
+            font: Pygame font used for HUD and pause menu text.
+            info: Parsed configuration object.
+            sprites: Shared sprite manager instance.
+        """
         self.wait = True
         self.player = player
         self.state = activate
@@ -58,9 +74,11 @@ class Game:
         self.menu.add_button(Button("Exit", 60, 50, self.quit))
 
     def quit(self) -> None:
+        """Flag the game to exit back to the main menu."""
         self.end = "quit"
 
     def resume(self) -> None:
+        """Unpause the game and shift active timers by the pause duration."""
         self.pause = False
         paused_for = pygame.time.get_ticks() - self.pause_start
         self.start_time += paused_for
@@ -72,12 +90,22 @@ class Game:
                     ent.death_start += paused_for
 
     def add_entity(self, entity: Entity | list[Entity]) -> None:
+        """Add a single entity or a list of entities to the scene.
+
+        Args:
+            entity: Entity instance or list of entities to register.
+        """
         if isinstance(entity, list):
             self.entity += entity
         else:
             self.entity.append(entity)
 
     def event(self, event: pygame.event.Event) -> None:
+        """Handle input events for pause menu, level skip, and entities.
+
+        Args:
+            event: Pygame event to process.
+        """
         if self.pause:
             self.menu.event(event)
             return
@@ -99,15 +127,20 @@ class Game:
                 ent.event(event)
 
     def update_death(self) -> bool:
+        """Advance any active Pac-Man death animation and reset positions.
+
+        Returns:
+            True if a death animation was active this frame, False otherwise.
+        """
         pacmans = [e for e in self.entity if isinstance(e, Pacman)]
         dying = [p for p in pacmans if p.death_start is not None]
         if not dying:
             return False
         now = pygame.time.get_ticks()
         if any(
-            p.death_start is not None
-            and now - p.death_start < self.sprites.death_duration()
-            for p in dying
+                p.death_start is not None
+                and now - p.death_start < self.sprites.death_duration()
+                for p in dying
         ):
             return True
         for p in dying:
@@ -117,6 +150,11 @@ class Game:
         return True
 
     def player_dead(self) -> int:
+        """Count the number of Pac-Man players with no remaining lives.
+
+        Returns:
+            Number of dead players.
+        """
         count = 0
         for ent in self.entity:
             if isinstance(ent, Pacman) and ent.live <= 0:
@@ -124,6 +162,7 @@ class Game:
         return count
 
     def next_level(self) -> None:
+        """Advance to the next level or mark the game as won if completed."""
         pacman = []
         while not self.entity == []:
             ent = self.entity.pop()
@@ -142,6 +181,7 @@ class Game:
         self.wait = True
 
     def loop(self) -> None:
+        """Run one simulation tick for timers, collisions, AI, and movement."""
         if self.end or self.pause or self.wait or self.update_death():
             return
         if (pygame.time.get_ticks() - self.start_time) // 1000 > self.time:
@@ -169,8 +209,8 @@ class Game:
                 near_ent = []
                 for chunk in entity:
                     if (
-                        -60 <= chunk.coord[0] - ent.coord[0] <= 60
-                        or -60 <= chunk.coord[1] - ent.coord[1] <= 60
+                            -60 <= chunk.coord[0] - ent.coord[0] <= 60
+                            or -60 <= chunk.coord[1] - ent.coord[1] <= 60
                     ):
                         near_ent.append(chunk)
                 ent.check_entity(near_ent)
@@ -192,8 +232,8 @@ class Game:
                             e.speed = e.base_speed / 2
                     ent.frightened_mode = False
                 elif (
-                    not ent.frightened_mode
-                    and ent.frightened_start is not None
+                        not ent.frightened_mode
+                        and ent.frightened_start is not None
                 ):
                     elapsed = pygame.time.get_ticks() - ent.frightened_start
                     if elapsed > 4000:
@@ -215,7 +255,7 @@ class Game:
                 ent.pos = int((e_x - s_x) // 20), int((e_y - s_y) // 20)
 
                 aligned = (e_x - s_x - 2) % 20 == 0 and (
-                    e_y - s_y - 2
+                        e_y - s_y - 2
                 ) % 20 == 0
 
                 if ent.ate and ent.pos == ent.spawn:
@@ -230,7 +270,7 @@ class Game:
                         pacman_ent = min(
                             pacmans,
                             key=lambda p: (
-                                (p.pos[0] - g_x) ** 2 + (p.pos[1] - g_y) ** 2
+                                    (p.pos[0] - g_x) ** 2 + (p.pos[1] - g_y) ** 2
                             ),
                         )
                         p_dx, p_dy = pacman_ent.moove
@@ -246,8 +286,8 @@ class Game:
                 near_ent = []
                 for chunk in entity:
                     if (
-                        -60 <= chunk.coord[0] - ent.coord[0] <= 60
-                        or -60 <= chunk.coord[1] - ent.coord[1] <= 60
+                            -60 <= chunk.coord[0] - ent.coord[0] <= 60
+                            or -60 <= chunk.coord[1] - ent.coord[1] <= 60
                     ):
                         near_ent.append(chunk)
                 collapse = ent.check_collapse(near_ent)
@@ -265,7 +305,7 @@ class Game:
                     ent.pos = int((e_x - s_x) // 20), int((e_y - s_y) // 20)
 
                     aligned = (e_x - s_x - 2) % 20 == 0 and (
-                        e_y - s_y - 2
+                            e_y - s_y - 2
                     ) % 20 == 0
                     if ent.ate and aligned:
                         ent.update_target()
@@ -288,8 +328,17 @@ class Game:
 
     @staticmethod
     def closest_valid(
-        valid: list[tuple[int, int]], target: tuple[int, int]
+            valid: list[tuple[int, int]], target: tuple[int, int]
     ) -> tuple[int, int]:
+        """Pop and return the valid cell closest to ``target``.
+
+        Args:
+            valid: Mutable list of candidate ``(x, y)`` cells.
+            target: Reference ``(x, y)`` coordinates.
+
+        Returns:
+            The selected ``(x, y)`` cell removed from ``valid``.
+        """
         t_x, t_y = target
         best = min(
             valid, key=lambda pos: (pos[0] - t_x) ** 2 + (pos[1] - t_y) ** 2
@@ -298,6 +347,7 @@ class Game:
         return best
 
     def get_corners(self) -> list[tuple[int, int]]:
+        """Return the four corner grid coordinates of the current maze."""
         height = len(self.maze.maze)
         width = len(self.maze.maze[0])
         return [
@@ -308,11 +358,18 @@ class Game:
         ]
 
     def generate_level(
-        self,
-        pacman: list[Pacman] | None = None,
-        ghosts: list[Ghost] | None = None,
-        seed: int | None = None,
+            self,
+            pacman: list[Pacman] | None = None,
+            ghosts: list[Ghost] | None = None,
+            seed: int | None = None,
     ) -> None:
+        """Generate the maze and populate walls, players, ghosts, and items.
+
+        Args:
+            pacman: Existing Pacman instances to carry over, or None.
+            ghosts: Existing Ghost instances to reposition, or None.
+            seed: Optional random seed for maze and pacgum placement.
+        """
         random.seed(seed)
         try:
             self.maze = mazegen.MazeGenerator(
@@ -345,12 +402,12 @@ class Game:
                             (
                                 (self.info.level[self.level].height + i * 2)
                                 if (self.info.level[self.level].height + i * 2)
-                                % 2
-                                == 1
+                                   % 2
+                                   == 1
                                 else (
-                                    self.info.level[self.level].height + i * 2
-                                )
-                                - 1
+                                             self.info.level[self.level].height + i * 2
+                                     )
+                                     - 1
                             ),
                         ),
                         (0, 0),
@@ -375,7 +432,7 @@ class Game:
                     (
                         (self.info.level[self.level].height + i * 2)
                         if (self.info.level[self.level].height + i * 2) % 2
-                        == 1
+                           == 1
                         else (self.info.level[self.level].height + i * 2) - 1
                     ),
                 )
@@ -447,19 +504,25 @@ class Game:
             valid.pop(idc)
 
     def check_valid(self) -> list[tuple[int, int]]:
+        """Collect all corridor cells adjacent to at least one corridor cell.
+
+        Returns:
+            List of valid ``(x, y)`` grid coordinates for placing items.
+        """
         valid: list[tuple[int, int]] = []
         for i, line in enumerate(self.maze.maze):
             for j, col in enumerate(line):
                 if col == "*" and (
-                    self.maze.maze[i - 1][j] in ["*", "p"]
-                    or self.maze.maze[i + 1][j] in ["*", "p"]
-                    or self.maze.maze[i][j - 1] in ["*", "p"]
-                    or self.maze.maze[i][j + 1] in ["*", "p"]
+                        self.maze.maze[i - 1][j] in ["*", "p"]
+                        or self.maze.maze[i + 1][j] in ["*", "p"]
+                        or self.maze.maze[i][j - 1] in ["*", "p"]
+                        or self.maze.maze[i][j + 1] in ["*", "p"]
                 ):
                     valid.append((j, i))
         return valid
 
     def reset_positions(self) -> None:
+        """Reset living Pac-Man players and ghosts to their spawn cells."""
         self.wait = True
         self.start_time = pygame.time.get_ticks()
         c_x, c_y = self.map.start
@@ -478,6 +541,7 @@ class Game:
                 ent.direction = None
 
     def draw(self) -> None:
+        """Render the pause menu or all game entities, timer, and level HUD."""
         if self.pause:
             self.menu.draw()
             return
@@ -493,15 +557,15 @@ class Game:
             if hide_ghosts and isinstance(ent, Ghost):
                 continue
             if (
-                isinstance(ent, Pacman)
-                and ent.live <= 0
-                and not ent.death_start
+                    isinstance(ent, Pacman)
+                    and ent.live <= 0
+                    and not ent.death_start
             ):
                 continue
             ent.draw(self.surface)
         if not self.wait:
             time = (
-                self.time - (pygame.time.get_ticks() - self.start_time) // 1000
+                    self.time - (pygame.time.get_ticks() - self.start_time) // 1000
             )
         else:
             self.start_time = pygame.time.get_ticks()
@@ -518,7 +582,15 @@ class Game:
 
 
 class End:
+    """Handle the victory or game-over screen and highscore persistence."""
+
     def __init__(self, state: Game, win: bool) -> None:
+        """Initialize the end screen and load existing highscores.
+
+        Args:
+            state: Completed Game instance.
+            win: True if the player won, False on game over.
+        """
         self.player = Player(
             scores=sum(
                 [i.score for i in state.entity if isinstance(i, Pacman)]
@@ -548,9 +620,16 @@ class End:
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
             self.d_score = []
 
-    def loop(self) -> None: ...
+    def loop(self) -> None:
+        """Update end-screen state each frame (no-op)."""
+        ...
 
     def event(self, event: pygame.event.Event) -> None:
+        """Handle player name entry and save the updated top-10 highscores.
+
+        Args:
+            event: Pygame event to process.
+        """
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_RETURN:
                 if self.player_num == 1:
@@ -579,13 +658,14 @@ class End:
                     )
                 self.end = True
             if (
-                event.key < 255
-                and len(self.player.name) < 10
-                and chr(event.key).isalnum()
+                    event.key < 255
+                    and len(self.player.name) < 10
+                    and chr(event.key).isalnum()
             ):
                 self.player.name += chr(event.key)
 
     def draw(self) -> None:
+        """Render the victory/game-over banner, final score, and name prompt."""
         w_x, w_y = pygame.display.get_window_size()
         if self.win:
             f_x, f_y = self.font.size("Victory")

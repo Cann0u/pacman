@@ -1,3 +1,5 @@
+"""Define the ghost entity and its behaviors in the Pac-Man game."""
+
 from __future__ import annotations
 
 import pygame
@@ -18,6 +20,8 @@ BLINKY, PINKY, INKY, CLYDE = 1, 2, 3, 4
 
 
 class Ghost(Entity):
+    """Represent a ghost with its targeting logic and rendering."""
+
     def __init__(
         self,
         pos: tuple[int, int],
@@ -29,6 +33,18 @@ class Ghost(Entity):
         hitbox: tuple[int, int] = (16, 16),
         speed: float = 1.0,
     ) -> None:
+        """Initialize a ghost with its position, type, and resources.
+
+        Args:
+            pos: Initial position of the ghost on the grid.
+            coord: Initial graphical coordinates in pixels.
+            ghost: Ghost identifier (BLINKY, PINKY, INKY, or CLYDE).
+            algo: Pathfinding algorithm instance.
+            sprites: Sprite manager used for rendering.
+            scores: Score awarded when the ghost is eaten.
+            hitbox: Dimensions of the collision box.
+            speed: Base movement speed of the ghost.
+        """
         super().__init__(pos, (0, 0), coord, hitbox, speed)
         self.ghost = ghost
         self.algo = algo
@@ -48,6 +64,16 @@ class Ghost(Entity):
         pacman_dir: tuple[int, int],
         ghosts: list[Ghost],
     ) -> tuple[int, int]:
+        """Compute the ghost's target tile based on its personality.
+
+        Args:
+            pacman_pos: Current position of Pac-Man on the grid.
+            pacman_dir: Current direction vector of Pac-Man.
+            ghosts: List of ghosts present in the game.
+
+        Returns:
+            The (x, y) coordinates of the target tile on the grid.
+        """
         p_x, p_y = pacman_pos
         d_x, d_y = pacman_dir
 
@@ -83,6 +109,16 @@ class Ghost(Entity):
         pacman_dir: tuple[int, int] = (0, 0),
         ghosts: list[Ghost] | None = None,
     ) -> None:
+        """Update the ghost's target and movement direction.
+
+        Selects the target according to the ghost's state (eaten, frightened,
+        or chasing), then applies the next move computed by `algo`.
+
+        Args:
+            pacman_pos: Current position of Pac-Man on the grid.
+            pacman_dir: Current direction vector of Pac-Man.
+            ghosts: Optional list of ghosts present in the game.
+        """
         if self.ate:
             target = self.spawn
         elif self.frightened:
@@ -95,6 +131,14 @@ class Ghost(Entity):
             self.moove = DIRECTION_TO_MOOVE[direction]
 
     def draw(self, surface: pygame.surface.Surface) -> None:
+        """Draw the ghost on the given Pygame surface.
+
+        Uses sprites when available, otherwise draws a colored rectangle
+        representing the ghost's state or type.
+
+        Args:
+            surface: Pygame surface to render onto.
+        """
         import pygame
 
         if self.sprites.available():
