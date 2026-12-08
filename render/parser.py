@@ -12,12 +12,24 @@ from pydantic import (
     field_validator,
 )
 from pydantic.fields import FieldInfo
+import sys
+import os
 
 
 class ParsingError(Exception):
     """Exception raised when configuration parsing fails."""
 
     ...
+
+
+class PathCreator:
+    @staticmethod
+    def create_path(*args: str) -> str:
+        if hasattr(sys, "_MEIPASS"):
+            args = (sys._MEIPASS, ) + args
+        else:
+            args = (os.path.abspath("."),) + args
+        return os.path.join(*args)
 
 
 class Parser:
@@ -30,7 +42,7 @@ class Parser:
             file: Path to the JSON configuration file.
         """
         try:
-            with open(file) as f:
+            with open(PathCreator.create_path(file)) as f:
                 if f.name[-5:] != ".json":
                     raise ValueError("Configuration file must be a json file")
                 self.info = Info(**json5.load(f))
@@ -45,6 +57,8 @@ class Parser:
                 level=[Level(width=20, height=20) for _ in range(10)]
             )
             print(f"Error while loading configuration file:\n{e}")
+        self.info.highscore_filename = PathCreator.create_path(
+            self.info.highscore_filename)
 
 
 @dataclass(order=True)
@@ -130,9 +144,8 @@ class Level(BaseModel):
 
 
 class Info(BaseModel):
-    """Validate global game configuration parameters."""
-
-    highscore_filename: str = Field(default="score/score.json")
+    highscore_filename: str = Field(default=PathCreator.create_path(
+        "score", "score.json"))
     level: list[Level] = Field(min_length=10)
     lives: int = Field(le=10, ge=1, default=3)
     pacgum: int = Field(le=100, ge=1, default=42)
