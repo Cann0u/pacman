@@ -6,7 +6,7 @@ import pygame
 from game.game import End, Game, GameError
 
 from .menu import Button, Image, Menu, Text
-from .parser import Parser
+from .parser import Parser, PathCreator
 from .sprites import Sprites
 
 
@@ -28,7 +28,11 @@ class Render:
         pygame.display.set_caption("PACMAN")
         self.parser = Parser(file)
         self.run = True
-        self.font = pygame.font.Font("font/ARCADE_N.TTF", 32)
+        self.font = pygame.font.Font(
+            PathCreator.create_path(
+                    "font",
+                    "ARCADE_I.TTF"),
+            32)
         self.menu = Menu(
             True,
             self.surface,
@@ -146,7 +150,13 @@ class Render:
         self.state.add_button(Button("HIGHSCORE", 75, 50, self.highscore))
         self.state.add_button(Button("EXIT", 85, 50, self.quit))
         self.state.add_image(
-            Image(pygame.image.load("sprite/canvas.png"), (0, 0), 1.5)
+            Image(
+                pygame.image.load(
+                    PathCreator.create_path("sprite/canvas.png")
+                    ),
+                (0, 0),
+                1.5
+                )
         )
 
     def on_loop(self) -> None:

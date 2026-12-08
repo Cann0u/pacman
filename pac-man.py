@@ -3,16 +3,18 @@
 import sys
 
 from render import Render
+from render.parser import PathCreator
 
 
 def main() -> None:
     """Parse command-line arguments and start the game renderer."""
     print("Hello from pacman!")
-    if len(sys.argv) != 2:
-        print("""To few argument, usage:
-    uv run pac-man.py [config_file.json]""")
-        return
-    render = Render(sys.argv[1])
+    argv = sys.argv[1:]
+    if len(argv) == 1:
+        config = argv[0]
+    else:
+        config = PathCreator.create_path("config.json")
+    render = Render(config)
     render.on_exec()
 
 
