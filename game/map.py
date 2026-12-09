@@ -41,8 +41,6 @@ class Wall(Entity):
         """
         if self.sprite:
             surface.blit(self.sprite, self.coord)
-        else:
-            pygame.draw.rect(surface, "lightblue", self.surface)
 
 
 class Map:

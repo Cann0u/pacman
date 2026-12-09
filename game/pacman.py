@@ -54,7 +54,6 @@ class Pacman(Entity):
         self.facing = "right"
         self.death_start: int | None = None
         self.dead = False
-        self.surface.topleft = (int(self.coord[0]), int(self.coord[1]))
         self.sprites = sprites
 
     def eat_pacgum(self, map: list[list[str]]) -> None:
@@ -229,10 +228,6 @@ class Pacman(Entity):
                     self.facing, moving, self.player
                 )
                 surface.blit(frame, self.coord)
-        elif self.player == 1:
-            pygame.draw.rect(surface, "yellow", self.surface)
-        else:
-            pygame.draw.rect(surface, "darkblue", self.surface)
         w_x = pygame.display.get_window_size()[0]
         if self.player == 1:
             width = 10

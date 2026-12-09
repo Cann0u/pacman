@@ -1,7 +1,7 @@
 """Base Entity class for drawable and collidable game objects."""
 
 from __future__ import annotations
-from typing import List
+from typing import List, Tuple
 import pygame
 
 
@@ -10,10 +10,10 @@ class Entity:
 
     def __init__(
         self,
-        pos: tuple[int, int],
-        moove: tuple[int, int],
-        coord: tuple[float, float],
-        hitbox: tuple[int, int] = (0, 0),
+        pos: Tuple[int, int],
+        moove: Tuple[int, int],
+        coord: Tuple[float, float],
+        hitbox: Tuple[int, int] = (0, 0),
         speed: float = 0,
     ) -> None:
         """Initialize an entity with grid position, velocity, and hitbox.
@@ -25,13 +25,12 @@ class Entity:
             hitbox: Hitbox dimensions ``(width, height)`` in pixels.
             speed: Movement speed multiplier.
         """
-        self.pos: tuple[int, int] = pos
-        self.coord: tuple[float, float] = coord
-        self.moove: tuple[int, int] = moove
-        self.hitbox: tuple[int, int] = hitbox
+        self.pos: Tuple[int, int] = pos
+        self.coord: Tuple[float, float] = coord
+        self.moove: Tuple[int, int] = moove
+        self.hitbox: Tuple[int, int] = hitbox
         self.speed: float = speed
         self.accu_move = 0
-        self.surface = pygame.Rect(self.coord, self.hitbox)
 
     def check_collapse(self, entity: list[Entity]) -> List[Entity]:
         """Return all entities colliding with this entity's next position.
@@ -85,8 +84,8 @@ class Entity:
             self.coord = d_x + p_x, 0
         else:
             self.coord = d_x + p_x, d_y + p_y
-        self.surface.left = int(self.coord[0])
-        self.surface.top = int(self.coord[1])
+        # self.surface.left = int(self.coord[0])
+        # self.surface.top = int(self.coord[1])
 
     def draw(self, surface: pygame.surface.Surface) -> None:
         """Draw the entity onto the given surface.

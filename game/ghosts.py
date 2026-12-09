@@ -1,6 +1,7 @@
 """Define the ghost entity and its behaviors in the Pac-Man game."""
 
 from __future__ import annotations
+from typing import Tuple
 
 import pygame
 
@@ -24,13 +25,13 @@ class Ghost(Entity):
 
     def __init__(
         self,
-        pos: tuple[int, int],
-        coord: tuple[float, float],
+        pos: Tuple[int, int],
+        coord: Tuple[float, float],
         ghost: int,
         algo: Algo,
         sprites: Sprites,
         scores: int,
-        hitbox: tuple[int, int] = (16, 16),
+        hitbox: Tuple[int, int] = (16, 16),
         speed: float = 1.0,
     ) -> None:
         """Initialize a ghost with its position, type, and resources.
@@ -54,16 +55,17 @@ class Ghost(Entity):
         self.move_accumulator = 0.0
         self.frightened = False
         self.ate = False
+        self.time_ate = 0
         self.flash = False
         self.sprites = sprites
         self.scores = scores
 
     def compute_target(
         self,
-        pacman_pos: tuple[int, int],
-        pacman_dir: tuple[int, int],
+        pacman_pos: Tuple[int, int],
+        pacman_dir: Tuple[int, int],
         ghosts: list[Ghost],
-    ) -> tuple[int, int]:
+    ) -> Tuple[int, int]:
         """Compute the ghost's target tile based on its personality.
 
         Args:
@@ -105,8 +107,8 @@ class Ghost(Entity):
 
     def update_target(
         self,
-        pacman_pos: tuple[int, int] = (0, 0),
-        pacman_dir: tuple[int, int] = (0, 0),
+        pacman_pos: Tuple[int, int] = (0, 0),
+        pacman_dir: Tuple[int, int] = (0, 0),
         ghosts: list[Ghost] | None = None,
     ) -> None:
         """Update the ghost's target and movement direction.
@@ -121,6 +123,8 @@ class Ghost(Entity):
         """
         if self.ate:
             target = self.spawn
+            if not self.time_ate:
+                self.time_ate = pygame.time.get_ticks()
         elif self.frightened:
             target = self.algo.flee_target(self.pos, pacman_pos)
         else:
@@ -139,7 +143,6 @@ class Ghost(Entity):
         Args:
             surface: Pygame surface to render onto.
         """
-        import pygame
 
         if self.sprites.available():
             frame = self.sprites.ghost_frame(
@@ -151,12 +154,3 @@ class Ghost(Entity):
             )
             surface.blit(frame, self.coord)
             return
-
-        colors = {BLINKY: "red", PINKY: "pink", INKY: "cyan", CLYDE: "orange"}
-        if self.ate:
-            color = "white"
-        elif self.frightened:
-            color = "blue"
-        else:
-            color = colors.get(self.ghost, "red")
-        pygame.draw.rect(surface, color, self.surface)

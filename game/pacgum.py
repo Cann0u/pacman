@@ -5,6 +5,7 @@ import pygame
 from render.sprites import Sprites
 
 from .entity import Entity
+from typing import Tuple
 
 
 class PacGum(Entity):
@@ -12,11 +13,11 @@ class PacGum(Entity):
 
     def __init__(
         self,
-        pos: tuple[int, int],
-        moove: tuple[int, int],
-        coord: tuple[float, float],
+        pos: Tuple[int, int],
+        moove: Tuple[int, int],
+        coord: Tuple[float, float],
         score: int,
-        hitbox: tuple[int, int],
+        hitbox: Tuple[int, int],
         sprites: Sprites,
     ) -> None:
         """Initialize a pac-gum with its position, score, and sprites.
@@ -49,8 +50,6 @@ class PacGum(Entity):
                     self.sprites.pacgum_sprite(),
                     (self.coord[0] - 4, self.coord[1] - 4),
                 )
-            else:
-                pygame.draw.rect(surface, "white", self.surface)
 
     def event(
         self, event: pygame.event.Event, entity: list[Entity] | None = None
@@ -69,11 +68,11 @@ class SuperPacGum(Entity):
 
     def __init__(
         self,
-        pos: tuple[int, int],
-        moove: tuple[int, int],
-        coord: tuple[float, float],
+        pos: Tuple[int, int],
+        moove: Tuple[int, int],
+        coord: Tuple[float, float],
         score: int,
-        hitbox: tuple[int, int],
+        hitbox: Tuple[int, int],
         sprites: Sprites,
     ) -> None:
         """Initialize a super pac-gum with its position, score, and sprites.
@@ -105,8 +104,6 @@ class SuperPacGum(Entity):
                 frame = self.sprites.super_pacgum_sprite()
                 if frame:
                     surface.blit(frame, self.coord)
-            else:
-                pygame.draw.rect(surface, "red", self.surface)
 
     def event(
         self, event: pygame.event.Event, entity: list[Entity] | None = None

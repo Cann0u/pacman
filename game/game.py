@@ -258,9 +258,14 @@ class Game:
                     e_y - s_y - 2
                 ) % 20 == 0
 
-                if ent.ate and ent.pos == ent.spawn:
+                if (ent.ate
+                        and ent.pos == ent.spawn
+                        and (
+                            pygame.time.get_ticks() - ent.time_ate
+                            ) // 1000 > 5):
                     ent.frightened = False
                     ent.ate = False
+                    ent.time_ate = 0
                     ent.speed = ent.base_speed
 
                 if aligned:
