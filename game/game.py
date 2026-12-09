@@ -178,7 +178,7 @@ class Game:
                                 e.flash = True
                     if elapsed > 6000:
                         for e in self.entity:
-                            if isinstance(e, Ghost):
+                            if isinstance(e, Ghost) and e.ate is False:
                                 e.frightened = False
                                 e.flash = False
                                 e.speed = e.base_speed
