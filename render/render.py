@@ -8,6 +8,7 @@ from game.game import End, Game, GameError
 from .menu import Button, Image, Menu, Text
 from .parser import Parser, PathCreator
 from .sprites import Sprites
+import sys
 
 
 class Render:
@@ -149,15 +150,19 @@ class Render:
         self.state.add_button(Button("INFO", 65, 50, self.info))
         self.state.add_button(Button("HIGHSCORE", 75, 50, self.highscore))
         self.state.add_button(Button("EXIT", 85, 50, self.quit))
-        self.state.add_image(
-            Image(
-                pygame.image.load(
-                    PathCreator.create_path("sprite/canvas.png")
-                    ),
-                (0, 0),
-                1.5
-                )
-        )
+        try:
+            self.state.add_image(
+                Image(
+                    pygame.image.load(
+                        PathCreator.create_path("sprite", "canvas.png")
+                        ),
+                    (0, 0),
+                    1.5
+                    )
+            )
+        except (FileNotFoundError, PermissionError) as e:
+            print(f"ERROR while starting game: {e}")
+            sys.exit(1)
 
     def on_loop(self) -> None:
         """Update the active state and handle state transitions."""
