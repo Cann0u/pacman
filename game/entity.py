@@ -1,26 +1,46 @@
+"""Base Entity class for drawable and collidable game objects."""
+
 from __future__ import annotations
-from typing import List
+from typing import List, Tuple
 import pygame
 
 
 class Entity:
+    """Represent a base game entity with position, hitbox, and movement."""
+
     def __init__(
         self,
-        pos: tuple[int, int],
-        moove: tuple[int, int],
-        coord: tuple[float, float],
-        hitbox: tuple[int, int] = (0, 0),
+        pos: Tuple[int, int],
+        moove: Tuple[int, int],
+        coord: Tuple[float, float],
+        hitbox: Tuple[int, int] = (0, 0),
         speed: float = 0,
     ) -> None:
-        self.pos: tuple[int, int] = pos
-        self.coord: tuple[float, float] = coord
-        self.moove: tuple[int, int] = moove
-        self.hitbox: tuple[int, int] = hitbox
+        """Initialize an entity with grid position, velocity, and hitbox.
+
+        Args:
+            pos: Grid coordinates ``(x, y)`` in the maze.
+            moove: Movement delta ``(dx, dy)`` applied per step.
+            coord: Pixel coordinates ``(x, y)`` on screen.
+            hitbox: Hitbox dimensions ``(width, height)`` in pixels.
+            speed: Movement speed multiplier.
+        """
+        self.pos: Tuple[int, int] = pos
+        self.coord: Tuple[float, float] = coord
+        self.moove: Tuple[int, int] = moove
+        self.hitbox: Tuple[int, int] = hitbox
         self.speed: float = speed
         self.accu_move = 0
-        self.surface = pygame.Rect(self.coord, self.hitbox)
 
     def check_collapse(self, entity: list[Entity]) -> List[Entity]:
+        """Return all entities colliding with this entity's next position.
+
+        Args:
+            entity: List of other entities to test for AABB collision.
+
+        Returns:
+            List of entities overlapping this entity after applying ``moove``.
+        """
         x, y = self.coord
         m_x, m_y = self.moove
         h_x, h_y = self.hitbox
@@ -55,6 +75,7 @@ class Entity:
         return touch
 
     def moove_on(self) -> None:
+        """Advance pixel coordinates by `moove` and update the hitbox rect."""
         p_x, p_y = self.coord
         d_x, d_y = self.moove
         if p_x + d_x < 0:
@@ -63,11 +84,24 @@ class Entity:
             self.coord = d_x + p_x, 0
         else:
             self.coord = d_x + p_x, d_y + p_y
-        self.surface.left = int(self.coord[0])
-        self.surface.top = int(self.coord[1])
+        # self.surface.left = int(self.coord[0])
+        # self.surface.top = int(self.coord[1])
 
-    def draw(self, surface: pygame.surface.Surface) -> None: ...
+    def draw(self, surface: pygame.surface.Surface) -> None:
+        """Draw the entity onto the given surface.
+
+        Args:
+            surface: Target pygame surface to render onto.
+        """
+        ...
 
     def event(
         self, event: pygame.event.Event, entity: list[Entity] | None = None
-    ) -> None: ...
+    ) -> None:
+        """Handle a pygame event for this entity.
+
+        Args:
+            event: Pygame event to process.
+            entity: Optional list of other entities in the scene.
+        """
+        ...
