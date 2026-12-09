@@ -2,6 +2,7 @@
 
 import json5
 import pygame
+from typing import Dict, List, Any
 
 from game.game import End, Game, GameError
 
@@ -84,15 +85,23 @@ class Render:
         )
         self.state.add_text(Text("HIGHSCORE :", 13, 50))
         try:
-            with open(self.parser.info.highscore_filename) as file:
+            with open(self.parser.info.highscore_filename, "r") as file:
                 dict = json5.load(file)
+                new_dict: Dict[str, List[Any]] = {
+                    "hi_score": []}
                 for i, user in enumerate(dict["hi_score"]):
                     try:
+                        if len(new_dict["hi_score"]) >= 10:
+                            break
                         user["scores"] = int(user["scores"])
+                        if (len(user["name"]) <= 10
+                                and user["name"].replace(" ", "").isalnum()):
+                            new_dict["hi_score"].append(user)
                     except ValueError as e:
                         print(
                             f"Unexpected value {e}"
                         )
+                for i, user in enumerate(new_dict["hi_score"]):
                     if user["scores"] < 0:
                         self.state.add_text(
                             Text(
@@ -110,6 +119,9 @@ class Render:
                                 50,
                             )
                         )
+            with open(self.parser.info.highscore_filename, "w") as file:
+                import json
+                json.dump(new_dict, file, indent=4)
         except (FileNotFoundError, PermissionError, ValueError, KeyError) as e:
             print(e)
         self.state.add_button(Button("BACK", 90, 50, self.start))

@@ -662,9 +662,9 @@ class End:
                     )
                 self.end = True
             if (
-                event.key < 255
-                and len(self.player.name) < 10
-                and chr(event.key).isalnum()
+                (event.key < 255
+                 and len(self.player.name) < 10
+                 and chr(event.key).isalnum() or event.key == pygame.K_SPACE)
             ):
                 self.player.name += chr(event.key)
 
